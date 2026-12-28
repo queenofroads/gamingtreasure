@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { GAMES } from '../../src/games/catalog';
+
+const READY = GAMES.filter((game) => game.ready);
 
 const tiles = (page: Page) => page.getByRole('list', { name: 'Games', exact: true }).getByRole('listitem');
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search games' });
@@ -28,12 +31,12 @@ test('the first screen shows the heading, the promise and both buttons', async (
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
 });
 
-test('all 12 games are listed and only Solitaire is a link', async ({ page }) => {
+test('all 12 games are listed and only those that are ready are links', async ({ page }) => {
   await page.goto('/');
   await expect(tiles(page)).toHaveCount(12);
-  await expect(tiles(page).getByRole('link')).toHaveCount(1);
-  await expect(tiles(page).getByRole('link')).toHaveAttribute('href', '/solitaire');
-  await expect(tiles(page).filter({ hasText: 'Coming soon' })).toHaveCount(11);
+  const links = await tiles(page).getByRole('link').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+  expect(links).toEqual(READY.map(({ slug }) => `/${slug}`));
+  await expect(tiles(page).filter({ hasText: 'Coming soon' })).toHaveCount(GAMES.length - READY.length);
   await expect(tiles(page).filter({ hasText: 'Crazy Eights' })).toContainText('You + 1 to 3 bots');
 });
 
@@ -90,10 +93,10 @@ test('Continue playing is hidden without a save', async ({ page }) => {
 });
 
 test('Continue playing lists saved games that are ready, above the full list', async ({ page }) => {
-  await seedSaves(page, ['solitaire', 'chess', 'not-a-game']);
+  await seedSaves(page, [...GAMES.map(({ slug }) => slug), 'not-a-game']);
   await page.goto('/');
   const saved = page.getByRole('region', { name: 'Continue playing' });
-  await expect(saved.getByRole('link')).toHaveCount(1);
+  await expect(saved.getByRole('link')).toHaveCount(READY.length);
   await expect(saved.getByRole('link', { name: 'Solitaire' })).toHaveAttribute('href', '/solitaire');
   const savedBox = await saved.boundingBox();
   const firstTile = await tiles(page).first().boundingBox();
@@ -157,7 +160,7 @@ for (const [kind, value] of [
 test('Surprise me opens a ready game', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Surprise me' }).click();
-  await expect(page).toHaveURL('/solitaire');
+  await expect(page).toHaveURL((url) => READY.some(({ slug }) => url.pathname.replace(/\/$/, '') === `/${slug}`));
 });
 
 test('nothing is requested from another address', async ({ page, baseURL }) => {
@@ -188,11 +191,11 @@ test('the page never scrolls sideways', async ({ page }) => {
   }
 });
 
-test('the keyboard reaches search, filters and Solitaire, and skips games to come', async ({ page }) => {
+test('the keyboard reaches search, filters and ready games, and skips games to come', async ({ page }) => {
   await page.goto('/');
   await expect(search(page)).toBeEnabled();
   const reached: string[] = [];
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 20 + READY.length; i++) {
     await page.keyboard.press('Tab');
     const focused = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement;
@@ -206,7 +209,7 @@ test('the keyboard reaches search, filters and Solitaire, and skips games to com
     reached.push(focused);
   }
   expect(reached.slice(reached.indexOf('Search games'))).toEqual([
-    'Search games', 'All', 'Cards', 'Board', 'Puzzles', 'Solitaire', 'See the games',
+    'Search games', 'All', 'Cards', 'Board', 'Puzzles', ...READY.map(({ name }) => name), 'See the games',
   ]);
 });
 
