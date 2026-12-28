@@ -1,6 +1,6 @@
 # Gaming Treasure: design
 
-Status: waiting for the owner's approval. Date: 28 December 2026.
+Status: approved by the owner. Date: 28 December 2026.
 
 Items marked **(my call)** are proposals made by Claude, not decisions by the owner. Change any of them.
 
