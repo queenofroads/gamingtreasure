@@ -82,7 +82,7 @@ for (const worker of ['good', 'refused']) {
       await page.waitForTimeout(LATE);
       await expect(taken(page)).toHaveAttribute('data-taken', '');
       // The next question gets its own answer: 10 left, so take 2.
-      await take(page, 2, '2');
+      await button(page, 'Take 2').click();
       await expect(taken(page)).toHaveAttribute('data-taken', '2 2', { timeout: 8000 });
     });
 
@@ -153,7 +153,7 @@ for (const [worker, why] of [
 
 for (const worker of ['good', 'refused']) {
   for (const trick of ['throws', 'illegal', 'nonsense']) {
-    test(`a bot that ${trick === 'throws' ? trick : `gives an ${trick} move`} makes the first legal move, with the worker ${worker}`, async ({ page }) => {
+    test(`a bot that ${trick === 'throws' ? trick : `gives ${trick === 'illegal' ? 'an illegal move' : 'nonsense'}`} makes the first legal move, with the worker ${worker}`, async ({ page }) => {
       await open(page, `&trick=${trick}&worker=${worker}`);
       await take(page, 3, '3 1');
       await take(page, 3, '3 1 3 1');
