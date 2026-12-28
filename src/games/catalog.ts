@@ -56,6 +56,15 @@ export const GAMES: GameInfo[] = [
     ready: false,
   },
   {
+    slug: 'chinese-checkers',
+    name: 'Chinese Checkers',
+    category: 'board',
+    players: 'Bots or same device',
+    aliases: ['star checkers'],
+    blurb: 'Hop your pieces across the star.',
+    ready: false,
+  },
+  {
     slug: 'chess',
     name: 'Chess',
     category: 'board',
