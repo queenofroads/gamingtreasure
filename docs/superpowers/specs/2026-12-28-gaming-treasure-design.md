@@ -92,7 +92,7 @@ After a game: result, Play again, Try another, and sometimes the coffee card (se
 - **Thanks:** shown after a coffee
 - **Not found:** links back to the games
 
-## 5. The 12 games
+## 5. The 13 games
 
 | Game | Type | Players | Version at launch |
 |---|---|---|---|
@@ -103,6 +103,7 @@ After a game: result, Play again, Try another, and sometimes the coffee card (se
 | Crazy Eights | Cards | You + 1 to 3 bots | Eights wild, draw until you can play |
 | Checkers | Board | Bot or same device | 8x8, forced captures |
 | Chess | Board | Bot or same device | Full rules including castling, en passant, promotion and draws |
+| Chinese Checkers | Board | Bots or same device | Six-pointed star, 2, 3, 4 or 6 players (added by the owner, 28 December 2026) |
 | Four in a Row | Board | Bot or same device | 7x6 |
 | Minesweeper | Puzzle | 1 | Three sizes, first tap always safe |
 | Sudoku | Puzzle | 1 | Three levels, notes, one solution only |

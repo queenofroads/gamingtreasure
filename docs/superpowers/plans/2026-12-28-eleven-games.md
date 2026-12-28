@@ -62,6 +62,16 @@ Every game: rule tests written first, a random-play test over many seeds checkin
 - **Both:** the state keeps the finished trick, so the table can show it, and the deal rotates.
 - **Bots:** three levels. Over many seeded games hard scores better than easy by a clear margin.
 
+### Task A5: Chinese Checkers (added by the owner on 28 December 2026)
+
+- Slug `chinese-checkers`, category board, players text "Bots or same device", placed after Checkers. It is the 13th game.
+- The usual six-pointed star of 121 holes with 10 pieces each. Options `{ players: 2 | 3 | 4 | 6, first: number }`. Two sit opposite, three in alternate points, four in two opposite pairs, six in every point. Everyone plays for themselves.
+- A turn is one step to a neighbouring empty hole, or a chain of hops over single adjacent pieces of any colour into the empty hole beyond, stopping wherever the player likes. Nothing is captured. A move may not end where it began.
+- A piece may pass through any hole. It may stop only in its own start point, its own goal point or the middle; once in its goal it may move within the goal but not leave.
+- A player wins by filling the goal point. To stop a stay-at-home piece blocking a win, a goal also counts as filled when every hole in it is taken and at least one of the pieces is the player's own. The game ends at the first winner. A player with no move passes.
+- If 300 rounds pass with no winner, the player with the shortest total distance left wins, ties shared.
+- Bots: three levels. Hard beats easy in at least 9 of 10 seeded two-player games, and bots always bring their last pieces home.
+
 - [ ] For each group: tests first, build, full suite, commit. Then a separate reviewer for each group.
 - [ ] Join the four branches after First Look Task 6 is accepted. Solitaire then uses the shared card type.
 
@@ -80,5 +90,5 @@ Exact names are written into this plan once Task 6 has settled the code they com
 
 ## Phase D: joining up
 
-- [ ] All 12 games are ready in the catalog. The main homepage button becomes "Play today's word"; "Surprise me" can reach every game.
+- [ ] All 13 games are ready in the catalog. The main homepage button becomes "Play today's word"; "Surprise me" can reach every game.
 - [ ] Whole-site review, fixes, push, and a private playable preview for the owner.
