@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import type { PlayingCard, SolitaireState, Suit } from '../../src/games/solitaire/engine';
+import type { Suit } from '../../src/games/cards';
+import type { PlayingCard, SolitaireState } from '../../src/games/solitaire/engine';
 
 const SAVE = 'gt:game:solitaire';
 

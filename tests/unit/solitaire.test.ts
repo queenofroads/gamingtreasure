@@ -8,8 +8,8 @@ import {
   type Pile,
   type PlayingCard,
   type SolitaireState,
-  type Suit,
 } from '../../src/games/solitaire/engine';
+import type { Suit } from '../../src/games/cards';
 import { createRandom } from '../../src/lib/random';
 
 const SUITS: Suit[] = ['S', 'H', 'D', 'C'];

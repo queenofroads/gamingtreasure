@@ -1,13 +1,9 @@
 /** Klondike solitaire rules. The last item of every pile is its top card. */
-import { createRandom, shuffle } from '../../lib/random';
+import { createRandom } from '../../lib/random';
+import { shuffledDeck, SUITS, type DeckCard, type Suit } from '../cards';
 import type { Engine } from '../types';
 
-export type Suit = 'S' | 'H' | 'D' | 'C';
-
-export interface PlayingCard {
-  id: string; // suit then rank, 'S1'..'C13', ace = 1
-  suit: Suit;
-  rank: number;
+export interface PlayingCard extends DeckCard {
   up: boolean;
 }
 
@@ -30,7 +26,6 @@ export interface SolitaireState {
   moves: number;
 }
 
-const SUITS: readonly Suit[] = ['S', 'H', 'D', 'C'];
 const RANKS = 13;
 const FOUNDATIONS = 4;
 const COLUMNS = 7;
@@ -44,10 +39,7 @@ const stacks = (card: PlayingCard, below: PlayingCard) =>
 
 function create(seed: number, options: unknown): SolitaireState {
   const drawCount = (options as { drawCount?: unknown } | null | undefined)?.drawCount === 3 ? 3 : 1;
-  const deck = SUITS.flatMap((suit) =>
-    Array.from({ length: RANKS }, (_, i) => ({ id: `${suit}${i + 1}`, suit, rank: i + 1, up: false })),
-  );
-  const cards = shuffle(deck, createRandom(seed));
+  const cards = shuffledDeck(createRandom(seed)).map((c) => ({ ...c, up: false }));
   const tableau = Array.from({ length: COLUMNS }, (_, column) =>
     cards.splice(0, column + 1).map((c, i) => (i === column ? { ...c, up: true } : c)),
   );
