@@ -29,6 +29,10 @@ describe('shuffle', () => {
     expect(shuffle(items, createRandom(7))).toEqual(shuffle(items, createRandom(7)));
   });
 
+  it('keeps giving the same deal for a seed', () => {
+    expect(shuffle(items, createRandom(7))).toEqual([4, 2, 3, 5, 1]);
+  });
+
   it('keeps every item exactly once', () => {
     expect([...shuffle(items, createRandom(7))].sort()).toEqual([1, 2, 3, 4, 5]);
   });
