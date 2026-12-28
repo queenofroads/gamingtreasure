@@ -195,7 +195,7 @@ export function isSolitaireState(d: unknown): d is SolitaireState {
   if (!isRecord(d)) return false;
   const { drawCount, stock, waste, foundations, tableau, moves } = d;
   if (drawCount !== 1 && drawCount !== 3) return false;
-  if (!Number.isInteger(moves) || (moves as number) < 0) return false;
+  if (!Number.isSafeInteger(moves) || (moves as number) < 0) return false;
   if (!isPile(stock) || !isPile(waste)) return false;
   if (!isPiles(foundations, FOUNDATIONS) || !isPiles(tableau, COLUMNS)) return false;
 

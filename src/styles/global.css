@@ -169,6 +169,12 @@ text {
     font-size: 1.125rem;
   }
 }
+/* A tablet has the height to set the heading clear of the site's name. */
+@media (min-width: 40.01rem) and (max-width: 76rem) {
+  .voyage-words {
+    padding-top: 7rem;
+  }
+}
 @media (max-width: 40rem) {
   .voyage-actions {
     gap: 0.75rem;

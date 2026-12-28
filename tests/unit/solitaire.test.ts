@@ -349,6 +349,24 @@ describe('result', () => {
   });
 });
 
+/** Every move that could be written down for a board, sensible or not. */
+const everyMove = (s: SolitaireState): Move[] => {
+  const piles = [waste, ...[0, 1, 2, 3].map(foundation), ...[0, 1, 2, 3, 4, 5, 6].map(tableau)];
+  const size = (p: Pile) =>
+    (p.kind === 'waste' ? s.waste : (p.kind === 'foundation' ? s.foundations : s.tableau)[p.index]!).length;
+  return [
+    draw,
+    recycle,
+    ...piles.flatMap((from) =>
+      Array.from({ length: size(from) + 1 }, (_, i) => i + 1).flatMap((count) =>
+        piles.map((to) => move(from, to, count)),
+      ),
+    ),
+  ];
+};
+/** Seeds checked move by move, half drawing one and half drawing three. */
+const CLOSELY = 20;
+
 describe('random play', () => {
   it(
     'never loses or duplicates a card and never changes its input, seeds 1 to 1000',
@@ -359,6 +377,15 @@ describe('random play', () => {
         let s = deepFreeze(deal(seed, seed % 2 ? 1 : 3));
         for (let step = 0; step < 300; step++) {
           const moves = solitaire.legalMoves(s);
+          if (seed <= CLOSELY) {
+            if (!isSolitaireState(s)) throw new Error(`seed ${seed}, step ${step}: state rejected`);
+            const state = s;
+            const works = everyMove(s).filter((m) => solitaire.apply(state, m) !== state);
+            expect(new Set(moves.map((m) => JSON.stringify(m)))).toEqual(
+              new Set(works.map((m) => JSON.stringify(m))),
+            );
+            expect(moves).toHaveLength(works.length);
+          }
           if (!moves.length) break;
           const next = solitaire.apply(s, moves[Math.floor(random() * moves.length)]!);
           const unique = new Set(ids(allCards(next))).size;
@@ -414,6 +441,7 @@ describe('isSolitaireState', () => {
     ['a draw count of 2', (s) => (s.drawCount = 2)],
     ['negative moves', (s) => (s.moves = -1)],
     ['fractional moves', (s) => (s.moves = 1.5)],
+    ['moves too large to count on from', (s) => (s.moves = 2 ** 53)],
     ['moves as text', (s) => (s.moves = '0')],
     ['a face-up stock card', (s) => (s.stock[0].up = true)],
     ['a face-down waste card', (s) => s.waste.push(s.stock.pop())],

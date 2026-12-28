@@ -1,18 +1,18 @@
 .solitaire {
   /* What stands above the table on screen: the site's name and the bar. */
-  --above: 8.9rem;
+  --above: 8.4rem;
   --gap: 1rem;
   --edge: 1.25rem;
   /*
    * The table is sized from the screen: seven columns across, and short enough
    * that the piles and a usual game fit below the bar.
    */
-  --card-width: max(2.7rem, min((100cqw - 2 * var(--edge) - 6 * var(--gap)) / 7, 13svh, 7.2rem));
+  --card-width: max(2.7rem, min((100cqw - 2 * var(--edge) - 6 * var(--gap)) / 7, 12.3svh, 7.2rem));
   --card-height: calc(var(--card-width) * 1.4);
   --row-gap: calc(var(--card-width) * 0.2);
   /* Height left for the columns, never less than a long run needs to stay readable. */
   --room: max(
-    calc(100svh - var(--above) - var(--card-height) - var(--row-gap) - 2rem),
+    calc(100svh - var(--above) - var(--card-height) - var(--row-gap) - 1rem),
     calc(var(--card-height) * 3)
   );
   container-type: inline-size;
@@ -62,7 +62,7 @@
   outline-offset: -2px;
 }
 .tool[aria-disabled='true'] {
-  color: #8fb3ae;
+  color: #a6c8c2;
   cursor: default;
 }
 .tool[aria-disabled='true']:hover {
@@ -90,7 +90,7 @@
   grid-template-rows: var(--card-height) minmax(var(--room), auto);
   gap: var(--row-gap) var(--gap);
   justify-content: center;
-  padding: 0.75rem var(--edge) 1.25rem;
+  padding: 0.75rem var(--edge) 0.25rem;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -132,7 +132,7 @@
 
 /* Column steps shrink together once a column would run off the screen. */
 .column {
-  --down-step: calc(var(--card-height) * clamp(0.07, 0.16 - var(--up) * 0.008, 0.12));
+  --down-step: calc(var(--card-height) * clamp(0.05, 0.16 - var(--up) * 0.008, 0.12));
   --up-step: clamp(
     var(--card-height) * var(--least),
     (var(--room) - var(--card-height) - var(--down) * var(--down-step)) / max(var(--up) - 1, 1),
@@ -281,6 +281,7 @@
 .win p {
   max-width: 22rem;
   margin: 0.8rem 0 1.4rem;
+  text-wrap: balance;
 }
 .win-actions {
   display: flex;
@@ -351,6 +352,9 @@
   height: 22px;
   margin: 0;
   accent-color: var(--ink);
+}
+.draw-choice label span {
+  text-wrap: balance;
 }
 .draw-choice strong {
   display: block;
