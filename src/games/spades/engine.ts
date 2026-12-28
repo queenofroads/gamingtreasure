@@ -1,6 +1,9 @@
 /** Spades for four in two teams: seats 0 and 2 against seats 1 and 3. Seat 0 is the person. */
 import type { DeckCard } from '../cards';
 import {
+  copyCards,
+  copyPlays,
+  copyTricks,
   dealerOf,
   dealHands,
   following,
@@ -215,15 +218,15 @@ export function viewFor(s: SpadesState, seat: number): SpadesView {
     phase: s.phase,
     dealer: dealerOf(s.hand),
     turn: turn(s),
-    hand: s.hands[seat]!,
+    hand: copyCards(s.hands[seat]!),
     counts: s.hands.map((h) => h.length),
-    bids: s.bids,
-    trick: s.trick,
+    bids: [...s.bids],
+    trick: copyPlays(s.trick),
     winner: s.trick.length === SEATS ? trickWinner(s.trick, 'S') : null,
-    tricks: s.tricks,
+    tricks: copyTricks(s.tricks),
     taken: tricksTaken(s.tricks),
     broken: isBroken(s.tricks, s.trick),
-    history: s.history,
+    history: s.history.map((h) => ({ bids: [...h.bids], taken: [...h.taken] })),
     ...totals(s.history),
     winners: outcome(s)?.winners ?? null,
   };
@@ -244,6 +247,7 @@ export function isSpadesState(d: unknown): d is SpadesState {
   const { seed, hand, phase, bids, tricks, trick, history } = d;
   if (!Number.isInteger(seed) || (seed as number) >>> 0 !== seed) return false;
   if (!Array.isArray(history) || !Array.from(history).every(isHandRecord)) return false;
+  if (!Number.isInteger(hand) || (hand as number) < 0) return false;
   if (history.length !== (hand as number) + (phase === 'finished' ? 1 : 0)) return false;
   if (history.slice(0, hand as number).some((_, i) => winnersOf(history.slice(0, i + 1)))) return false;
   if (!Array.isArray(bids) || bids.length !== SEATS) return false;

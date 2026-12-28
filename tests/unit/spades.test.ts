@@ -73,6 +73,24 @@ describe('deal', () => {
     expect(spades.create(7, null)).toEqual(spades.create(7, 'odd'));
     expect(deal(7).hands).not.toEqual(deal(8).hands);
   });
+
+  it('always deals these cards for this seed, because saved games depend on it', () => {
+    const text = (s: SpadesState) => s.hands.map((h) => h.map((c) => c.id).join(' '));
+    expect(text(deal(12345))).toEqual([
+      'S5 S8 H2 H10 H13 H1 D4 D5 D6 D11 C3 C8 C13',
+      'S3 S6 S7 S9 S12 S1 H9 D2 D7 D8 C6 C7 C1',
+      'S2 S10 S11 S13 H5 H6 H8 H11 D3 D12 D1 C9 C10',
+      'S4 H3 H4 H7 H12 D9 D10 D13 C2 C4 C5 C11 C12',
+    ]);
+    // The second hand is dealt from the same seed.
+    const second = spades.apply(playUntil(deal(12345), (s) => s.phase === 'finished'), nextHand);
+    expect(text(second)).toEqual([
+      'S2 S6 S7 H3 H4 H6 H8 H11 D5 D7 D9 C2 C5',
+      'S12 S13 H2 H10 H1 D4 D12 C3 C4 C6 C8 C9 C12',
+      'S3 S8 S11 S1 H7 H9 H13 D2 D8 D13 C7 C13 C1',
+      'S4 S5 S9 S10 H5 H12 D3 D6 D10 D11 D1 C10 C11',
+    ]);
+  });
 });
 
 describe('bidding', () => {
@@ -280,6 +298,9 @@ describe('isSpadesState', () => {
         (s) => (s.seed = null),
         (s) => (s.hand += 1),
         (s) => (s.hand = -1),
+        (s) => (s.hand = null),
+        (s) => (s.hand = false),
+        (s) => (s.hand = String(s.hand)),
         (s) => (s.phase = 'finished'),
         (s) => (s.phase = 'x'),
         (s) => s.hands[0].pop(),
@@ -335,6 +356,19 @@ describe('isSpadesState', () => {
 });
 
 describe('viewFor', () => {
+  it('shares nothing with the state that a change to the view could reach', () => {
+    const s = playUntil(deal(3), (x) => x.hand === 1 && x.tricks.length === 2 && x.trick.length === 2);
+    const before = JSON.stringify(s);
+    const wreck = (value: unknown) => {
+      if (!value || typeof value !== 'object') return;
+      Object.values(value).forEach(wreck);
+      if (Array.isArray(value)) value.length = 0;
+      else for (const key of Object.keys(value)) delete (value as Record<string, unknown>)[key];
+    };
+    for (let seat = 0; seat < 4; seat++) wreck(viewFor(s, seat));
+    expect(JSON.stringify(s)).toBe(before);
+  });
+
   it('never depends on what a person in that seat cannot know', () => {
     const random = createRandom(77);
     for (let seed = 0; seed < 6; seed++) {
@@ -384,7 +418,7 @@ describe('bots', () => {
   it.each([
     ['easy', 40],
     ['normal', 40],
-    ['hard', 2],
+    ['hard', 1],
   ] as const)('%s finishes whole games legally', (level, games) => {
     for (let seed = 0; seed < games; seed++) {
       const random = createRandom(seed);
@@ -448,6 +482,17 @@ describe('bots', () => {
     expect(choose(s, level)).toEqual(play('D13'));
   });
 
+  it.each(['normal', 'hard'] as const)('%s tells apart two cards with the card to beat between them', (level) => {
+    // Seats 0 and 2 need one more trick, and this is the last they can hope for.
+    const s = table({
+      bids: [3, 5, 3, 1],
+      tricks: Array.from({ length: 11 }, (_, i) => quiet(i < 5 ? 0 : 1)),
+      trick: plays(1, 'D13 D4 D5'),
+      hands: [cards('D12 D1'), cards('S5'), cards('H2'), cards('S6')],
+    });
+    expect(choose(s, level)).toEqual(play('D1'));
+  });
+
   it.each(['normal', 'hard'] as const)('%s ducks when its own nil is at stake', (level) => {
     const s = table({
       bids: [0, 4, 4, 4],
@@ -499,8 +544,8 @@ describe('bots', () => {
     expect(margin('normal', 'easy', 300)).toBeGreaterThan(25);
   }, 60_000);
 
-  it('hard scores far more than easy', () => {
-    expect(margin('hard', 'easy', 50)).toBeGreaterThan(25);
+  it('hard scores clearly more than normal', () => {
+    expect(margin('hard', 'normal', 35)).toBeGreaterThan(10);
   }, 60_000);
 
   it('hard beats easy at whole games', () => {

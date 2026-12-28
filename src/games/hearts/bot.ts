@@ -4,7 +4,7 @@
  * cards out in many ways that fit everything seen, plays each to the end, and takes what did best.
  */
 import type { DeckCard } from '../cards';
-import { dealHidden, highest, idOf, indexOf, lowest, shownVoids, size } from '../tricks';
+import { dealHidden, distinct, highest, idOf, indexOf, lowest, shownVoids, size } from '../tricks';
 import type { BotLevel } from '../types';
 import { cardPoints, legalCards, PASS, passOffset, type HeartsMove, type HeartsView } from './engine';
 
@@ -392,22 +392,16 @@ function hiddenDealer(view: HeartsView, t: Table, random: () => number) {
   };
 }
 
-/** One card of each run of neighbours: the two of a suit with nothing outside between are the same. */
-function distinct(cards: number[], t: Table, seat: number): number[] {
-  return cards.filter((card, i) => {
-    const before = cards[i - 1];
-    if (before === undefined || ((before / 13) | 0) !== ((card / 13) | 0)) return true;
-    if (before === QUEEN || card === QUEEN) return true;
-    const suit = (card / 13) | 0;
-    const out = 8191 & ~t.gone[suit]! & ~t.hands[seat * 4 + suit]!;
-    const between = ((1 << card % 13) - 1) & ~((2 << before % 13) - 1);
-    return (out & between) !== 0;
-  });
+/** By suit, the cards that are neither in this hand nor in a collected trick. */
+function othersFor(view: HeartsView, t: Table): number[] {
+  const others = [0, 1, 2, 3].map((suit) => 8191 & ~t.gone[suit]! & ~t.hands[view.seat * 4 + suit]!);
+  for (const index of view.trick.map((p) => indexOf(p.card))) others[(index / 13) | 0]! |= 1 << index % 13;
+  return others;
 }
 
 function hardCard(view: HeartsView, t: Table, random: () => number): number {
   const { seat, scores } = view;
-  const cards = distinct(legalCards(view.hand, view.trick, view.tricks).map(indexOf), t, seat);
+  const cards = distinct(legalCards(view.hand, view.trick, view.tricks).map(indexOf), othersFor(view, t), QUEEN);
   if (cards.length === 1) return cards[0]!;
   // Each card is tried twice: playing on carefully, and, while it is possible, going for all 26.
   const moon = view.taken.every((n, i) => i === seat || !n);

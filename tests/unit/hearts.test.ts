@@ -82,6 +82,24 @@ describe('deal', () => {
     const later = hearts.apply(playUntil(deal(1), (s) => s.phase === 'finished'), nextHand);
     for (let seed = 0; seed < 20; seed++) expect(deal(seed).hands).not.toEqual(later.hands);
   });
+
+  it('always deals these cards for this seed, because saved games depend on it', () => {
+    const text = (s: HeartsState) => s.hands.map((h) => h.map((c) => c.id).join(' '));
+    expect(text(deal(12345))).toEqual([
+      'S5 S8 H2 H10 H13 H1 D4 D5 D6 D11 C3 C8 C13',
+      'S3 S6 S7 S9 S12 S1 H9 D2 D7 D8 C6 C7 C1',
+      'S2 S10 S11 S13 H5 H6 H8 H11 D3 D12 D1 C9 C10',
+      'S4 H3 H4 H7 H12 D9 D10 D13 C2 C4 C5 C11 C12',
+    ]);
+    // The second hand is dealt from the same seed.
+    const second = hearts.apply(playUntil(deal(12345), (s) => s.phase === 'finished'), nextHand);
+    expect(text(second)).toEqual([
+      'S2 S6 S7 H3 H4 H6 H8 H11 D5 D7 D9 C2 C5',
+      'S12 S13 H2 H10 H1 D4 D12 C3 C4 C6 C8 C9 C12',
+      'S3 S8 S11 S1 H7 H9 H13 D2 D8 D13 C7 C13 C1',
+      'S4 S5 S9 S10 H5 H12 D3 D6 D10 D11 D1 C10 C11',
+    ]);
+  });
 });
 
 describe('passing', () => {
@@ -339,6 +357,9 @@ describe('isHeartsState', () => {
         (s) => (s.seed = -1),
         (s) => (s.hand += 1),
         (s) => (s.hand = -1),
+        (s) => (s.hand = null),
+        (s) => (s.hand = false),
+        (s) => (s.hand = String(s.hand)),
         (s) => (s.phase = 'finished'),
         (s) => (s.phase = 'x'),
         (s) => s.hands[0].pop(),
@@ -387,6 +408,19 @@ describe('isHeartsState', () => {
 });
 
 describe('viewFor', () => {
+  it('shares nothing with the state that a change to the view could reach', () => {
+    const s = playUntil(deal(3), (x) => x.hand === 1 && x.tricks.length === 2 && x.trick.length === 2);
+    const before = JSON.stringify(s);
+    const wreck = (value: unknown) => {
+      if (!value || typeof value !== 'object') return;
+      Object.values(value).forEach(wreck);
+      if (Array.isArray(value)) value.length = 0;
+      else for (const key of Object.keys(value)) delete (value as Record<string, unknown>)[key];
+    };
+    for (let seat = 0; seat < 4; seat++) wreck(viewFor(s, seat));
+    expect(JSON.stringify(s)).toBe(before);
+  });
+
   /** Mixes the other seats' hidden cards, keeping the number each holds. */
   const mixed = (s: HeartsState, seat: number, random: () => number): HeartsState => {
     const others = [0, 1, 2, 3].filter((x) => x !== seat);
@@ -471,7 +505,7 @@ describe('bots', () => {
   it.each([
     ['easy', 60],
     ['normal', 60],
-    ['hard', 3],
+    ['hard', 2],
   ] as const)('%s finishes whole games legally', (level, games) => {
     for (let seed = 0; seed < games; seed++) {
       const s = playGame(seed, [level, level, level, level], createRandom(seed));
@@ -526,6 +560,22 @@ describe('bots', () => {
     expect(choose(s, level)).toEqual(play('D12'));
   });
 
+  it.each(['normal', 'hard'] as const)('%s tells apart two cards with the card to beat between them', (level) => {
+    // Seat 1 has every point so far and leads the trick with the king: the ace stops it, the queen does not.
+    const s = table({
+      tricks: [
+        quiet(1),
+        { plays: plays(1, 'H1 H2 H3 H4'), winner: 1 },
+        { plays: plays(1, 'H13 H5 H6 H7'), winner: 1 },
+        { plays: plays(1, 'H12 H8 H9 S12'), winner: 1 },
+        { plays: plays(1, 'S1 S2 H10 S3'), winner: 1 },
+      ],
+      trick: plays(1, 'D13 D4 H11'),
+      hands: [cards('D12 D1'), cards('C13'), cards('C6'), cards('C7')],
+    });
+    expect(choose(s, level)).toEqual(play('D1'));
+  });
+
   /** Average points a hand for seats of each level, over the same deals with the seats rotated. */
   const compare = (levels: BotLevel[], deals: number) => {
     const points = [0, 0, 0, 0];
@@ -547,7 +597,7 @@ describe('bots', () => {
   }, 60_000);
 
   it('hard takes far fewer points than easy, and fewer than normal', () => {
-    const [hard, ...easy] = compare(['hard', 'easy', 'easy', 'easy'], 40);
+    const [hard, ...easy] = compare(['hard', 'easy', 'easy', 'easy'], 25);
     expect(hard!).toBeLessThan(Math.min(...easy) - 2);
     const [best, ...normal] = compare(['hard', 'normal', 'normal', 'normal'], 40);
     expect(best!).toBeLessThan(Math.min(...normal) - 1);

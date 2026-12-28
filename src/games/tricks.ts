@@ -51,6 +51,11 @@ export function trickWinner(plays: Play[], trump?: Suit): number {
   return plays.reduce((best, p) => (worth(p) > worth(best) ? p : best)).seat;
 }
 
+// Views hand out copies, so nothing done to a view can reach the game it came from.
+export const copyCards = (cards: DeckCard[]) => cards.map((c) => ({ ...c }));
+export const copyPlays = (plays: Play[]) => plays.map((p) => ({ ...p, card: { ...p.card } }));
+export const copyTricks = (tricks: Trick[]) => tricks.map((t) => ({ ...t, plays: copyPlays(t.plays) }));
+
 export const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null;
 
@@ -82,6 +87,21 @@ export function size(set: number): number {
   let n = 0;
   for (; set; set &= set - 1) n++;
   return n;
+}
+
+/**
+ * One card of each run of neighbours in a sorted hand. Two cards of a suit do the same work unless
+ * one in `others` lies between them: a card another seat holds, or one on the table to be beaten.
+ * The card `apart` is never the same as another.
+ */
+export function distinct(cards: number[], others: ArrayLike<number>, apart = -1): number[] {
+  return cards.filter((card, i) => {
+    const before = cards[i - 1];
+    const suit = (card / 13) | 0;
+    if (before === undefined || ((before / 13) | 0) !== suit) return true;
+    if (before === apart || card === apart) return true;
+    return (others[suit]! & ((1 << card % 13) - 1) & ~((2 << before % 13) - 1)) !== 0;
+  });
 }
 
 /**

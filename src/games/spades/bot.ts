@@ -5,7 +5,7 @@
  * and takes the bid or card that did best.
  */
 import type { DeckCard } from '../cards';
-import { dealHidden, highest, idOf, indexOf, lowest, shownVoids, size } from '../tricks';
+import { dealHidden, distinct, highest, idOf, indexOf, lowest, shownVoids, size } from '../tricks';
 import type { BotLevel } from '../types';
 import { legalCards, partnerOf, teamHand, type SpadesMove, type SpadesView } from './engine';
 
@@ -350,21 +350,17 @@ function hiddenDealer(view: SpadesView, t: Table, random: () => number) {
   };
 }
 
-/** One card of each run of neighbours: two of a suit with nothing outside between are the same. */
-function distinct(cards: number[], t: Table, seat: number): number[] {
-  return cards.filter((card, i) => {
-    const before = cards[i - 1];
-    const suit = (card / 13) | 0;
-    if (before === undefined || ((before / 13) | 0) !== suit) return true;
-    const out = ALL & ~t.gone[suit]! & ~t.hands[seat * 4 + suit]!;
-    return (out & ((1 << card % 13) - 1) & ~((2 << before % 13) - 1)) !== 0;
-  });
-}
-
 const bestOf = (sums: number[]) => sums.indexOf(Math.max(...sums));
 
+/** By suit, the cards that are neither in this hand nor in a collected trick. */
+function othersFor(view: SpadesView, t: Table): number[] {
+  const others = [0, 1, 2, 3].map((suit) => ALL & ~t.gone[suit]! & ~t.hands[view.seat * 4 + suit]!);
+  for (const index of view.trick.map((p) => indexOf(p.card))) others[(index / 13) | 0]! |= 1 << index % 13;
+  return others;
+}
+
 function hardCard(view: SpadesView, t: Table, random: () => number): number {
-  const cards = distinct(legalCards(view.hand, view.trick, view.tricks).map(indexOf), t, view.seat);
+  const cards = distinct(legalCards(view.hand, view.trick, view.tricks).map(indexOf), othersFor(view, t));
   if (cards.length === 1) return cards[0]!;
   const sums = cards.map(() => 0);
   const deal = hiddenDealer(view, t, random);

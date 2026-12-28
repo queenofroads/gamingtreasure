@@ -1,6 +1,9 @@
 /** Hearts for four, each alone. Seats run clockwise, and seat 0 is the person at the device. */
 import type { DeckCard } from '../cards';
 import {
+  copyCards,
+  copyPlays,
+  copyTricks,
   dealerOf,
   dealHands,
   following,
@@ -230,6 +233,9 @@ export const hearts: TurnEngine<HeartsState, HeartsMove> = {
 
 export function viewFor(s: HeartsState, seat: number): HeartsView {
   const offset = passOffset(s.hand);
+  const given = s.passed[seat]!;
+  // No seat sees what it was passed until everybody has chosen.
+  const received = s.phase === 'passing' ? null : s.passed[(seat + SEATS - offset) % SEATS]!;
   const taken = pointsTaken(s.tricks);
   const moon = s.phase === 'finished' ? taken.indexOf(ALL_POINTS) : -1;
   return {
@@ -238,20 +244,19 @@ export function viewFor(s: HeartsState, seat: number): HeartsView {
     phase: s.phase,
     dealer: dealerOf(s.hand),
     turn: turn(s),
-    hand: s.hands[seat]!,
+    hand: copyCards(s.hands[seat]!),
     counts: s.hands.map((h) => h.length),
     direction: passDirection(s.hand),
     hasPassed: s.passed.map((p) => p !== null),
-    given: s.passed[seat] ?? null,
-    received:
-      s.phase === 'passing' || !offset ? null : (s.passed[(seat + SEATS - offset) % SEATS] ?? null),
-    trick: s.trick,
+    given: given && copyCards(given),
+    received: received && copyCards(received),
+    trick: copyPlays(s.trick),
     winner: s.trick.length === SEATS ? trickWinner(s.trick) : null,
-    tricks: s.tricks,
+    tricks: copyTricks(s.tricks),
     taken,
     moon: moon < 0 ? null : moon,
     broken: isBroken(s.tricks, s.trick),
-    history: s.history,
+    history: s.history.map((row) => [...row]),
     scores: totals(s.history),
     winners: outcome(s)?.winners ?? null,
   };
@@ -275,6 +280,7 @@ export function isHeartsState(d: unknown): d is HeartsState {
   const { seed, hand, phase, passed, tricks, trick, history } = d;
   if (!Number.isInteger(seed) || (seed as number) >>> 0 !== seed) return false;
   if (!Array.isArray(history) || !Array.from(history).every(isHandRow)) return false;
+  if (!Number.isInteger(hand) || (hand as number) < 0) return false;
   if (history.length !== (hand as number) + (phase === 'finished' ? 1 : 0)) return false;
   if (history.slice(0, hand as number).some((_, i) => winnersOf(totals(history.slice(0, i + 1))))) return false;
   if (!Array.isArray(passed) || !Array.isArray(tricks) || tricks.length > HAND) return false;
