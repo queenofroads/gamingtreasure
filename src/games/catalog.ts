@@ -80,7 +80,7 @@ export const GAMES: GameInfo[] = [
     players: '1 player',
     aliases: ['mines'],
     blurb: 'Clear the field without setting off a mine.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'sudoku',
@@ -89,7 +89,7 @@ export const GAMES: GameInfo[] = [
     players: '1 player',
     aliases: ['number puzzle'],
     blurb: 'Fill the grid so no row, column or box repeats a number.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'hangman',
