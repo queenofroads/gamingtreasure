@@ -1,9 +1,11 @@
 ---
 import ChestMark from './ChestMark.astro';
+import CoffeeLink from './CoffeeLink.astro';
 ---
 
 <header>
   <a href="/"><ChestMark /><span>Gaming Treasure</span></a>
+  <CoffeeLink place="header" />
 </header>
 
 <style>
@@ -11,6 +13,10 @@ import ChestMark from './ChestMark.astro';
     position: absolute;
     z-index: 2;
     inset: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
     max-width: var(--page);
     margin-inline: auto;
     padding: 1.1rem var(--gutter);

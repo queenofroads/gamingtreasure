@@ -1,13 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { HARNESS_PORT } from '../../playwright.config';
+import { HARNESS } from './servers';
 
 /**
  * The shared table parts that Solitaire does not use, on the test-only site in tests/harness.
  * Its game: take one to three coins, and whoever takes the last wins. Seed 0 deals 9, seed 3 deals 12.
  * Its bot leaves a multiple of four when it can, and otherwise takes one.
  */
-test.use({ baseURL: `http://localhost:${HARNESS_PORT}` });
+test.use({ baseURL: HARNESS });
 
 const SAVE = 'gt:game:coins';
 const STATS = 'gt:stats:coins';

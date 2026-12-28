@@ -10,6 +10,8 @@ until launch.
 Unfinished games, wins and settings are kept on the player's own device. Nothing is sent anywhere,
 and the pages load nothing from other websites.
 
+To show a "Buy me a coffee" link, put the address of your page on buymeacoffee.com in `src/lib/site.ts`.
+
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org) 22.23.4 or newer.
