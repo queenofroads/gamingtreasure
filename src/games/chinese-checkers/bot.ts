@@ -99,8 +99,17 @@ function nearestDetour(way: number[], open: number[]): number {
   return least;
 }
 
-const openGoal = (start: number, taken: Uint8Array): number[] =>
-  POINTS[opposite(start)]!.flatMap((h, i) => (taken[h] ? [] : [i]));
+/** GOAL[p]: the goal holes of a piece from point p. */
+const GOAL = POINTS.map((_, p) => POINTS[opposite(p)]!);
+const POINT_OF = HOLES.map((h) => h.point);
+
+/** Which goal holes have no piece in them. */
+function openGoal(start: number, taken: Uint8Array): number[] {
+  const open: number[] = [];
+  const goal = GOAL[start]!;
+  for (let i = 0; i < goal.length; i++) if (!taken[goal[i]!]) open.push(i);
+  return open;
+}
 
 /** What it would take one seat to finish, or WON. Lower is better. */
 function weigh(start: number, holes: number[], taken: Uint8Array): number {
@@ -110,7 +119,7 @@ function weigh(start: number, holes: number[], taken: Uint8Array): number {
   let cost = 0;
   for (const h of holes) {
     cost += COST[start]![h]!;
-    if (HOLES[h]!.point !== goal) ways.push(DETOUR[start]![h]!);
+    if (POINT_OF[h] !== goal) ways.push(DETOUR[start]![h]!);
   }
   if (!open.length) return ways.length < holes.length ? WON : cost;
   if (ways.length <= MATCHED) return cost + leastDetour(ways, open);
@@ -154,18 +163,18 @@ class Planner {
     const goal = opposite(start);
     const open = openGoal(start, this.taken);
     const now = weigh(start, holes, this.taken);
-    const manyOut = holes.filter((h) => HOLES[h]!.point !== goal).length > MATCHED;
+    const manyOut = holes.filter((h) => POINT_OF[h] !== goal).length > MATCHED;
     const own = (h: number) => COST[start]![h]! + nearestDetour(DETOUR[start]![h]!, open);
     for (let piece = 0; piece < holes.length; piece++) {
       const from = holes[piece]!;
       // Until the goal itself changes, a move changes nothing but its own piece's share.
-      const simple = manyOut && HOLES[from]!.point !== goal;
+      const simple = manyOut && POINT_OF[from] !== goal;
       const others = simple ? now - own(from) : 0;
       for (const to of reach(this.taken, from, this.before, this.style.hops)) {
         if (!mayStop(start, from, to)) continue;
         const option = { piece, from, to, cost: 0 };
         result.push(option);
-        if (simple && HOLES[to]!.point !== goal) {
+        if (simple && POINT_OF[to] !== goal) {
           option.cost = others + own(to);
           continue;
         }
