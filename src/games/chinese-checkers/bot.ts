@@ -10,6 +10,7 @@ import {
   STEPS,
   chineseCheckers,
   goalPoint,
+  isGoalWon,
   mayStop,
   opposite,
   reach,
@@ -17,6 +18,7 @@ import {
   takenHoles,
   type ChineseCheckersState,
   type Move,
+  type Players,
 } from './engine';
 
 /** Everything is in plain sight, so a view is the whole game and the seat looking at it. */
@@ -39,14 +41,16 @@ interface Style {
   slack: number;
   /** How much a rival's progress counts against its own. */
   spoil: number;
+  /** Whether it avoids moves that hand a rival the win at once. */
+  careful: boolean;
   /** Most positions weighed in one move. */
   positions: number;
 }
 
 const STYLES: Record<BotLevel, Style> = {
-  easy: { widths: [], hops: 2, slack: 4, spoil: 0, positions: 1000 },
-  normal: { widths: [1], hops: Infinity, slack: 1, spoil: 0, positions: 4000 },
-  hard: { widths: [14, 1], hops: Infinity, slack: 0.3, spoil: 0.5, positions: 40000 },
+  easy: { widths: [], hops: 2, slack: 4, spoil: 0, careful: false, positions: 1000 },
+  normal: { widths: [1], hops: Infinity, slack: 1, spoil: 0, careful: true, positions: 4000 },
+  hard: { widths: [14, 1], hops: Infinity, slack: 0.3, spoil: 0.5, careful: true, positions: 40000 },
 };
 
 /** Pieces left behind weigh more with every row, so nobody is forgotten at home. */
@@ -111,7 +115,7 @@ function openGoal(start: number, taken: Uint8Array): number[] {
   return open;
 }
 
-/** What it would take one seat to finish, or WON. Lower is better. */
+/** What it would take one seat to finish. Lower is better. */
 function weigh(start: number, holes: number[], taken: Uint8Array): number {
   const goal = opposite(start);
   const open = openGoal(start, taken);
@@ -121,7 +125,7 @@ function weigh(start: number, holes: number[], taken: Uint8Array): number {
     cost += COST[start]![h]!;
     if (POINT_OF[h] !== goal) ways.push(DETOUR[start]![h]!);
   }
-  if (!open.length) return ways.length < holes.length ? WON : cost;
+  if (!open.length) return cost;
   if (ways.length <= MATCHED) return cost + leastDetour(ways, open);
   return ways.reduce((sum, way) => sum + nearestDetour(way, open), cost);
 }
@@ -141,6 +145,7 @@ class Planner {
   constructor(
     private taken: Uint8Array,
     private style: Style,
+    private players: Players,
   ) {
     this.positions = style.positions;
   }
@@ -157,18 +162,26 @@ class Planner {
     this.taken[from] = 1;
   }
 
-  /** Every move with what it leaves to do. */
-  options(start: number, holes: number[]): Option[] {
+  /** Whether a seat has won once `turns` are played. */
+  won(start: number, holes: number[], turns: number): boolean {
+    const own = holes.filter((h) => POINT_OF[h] === opposite(start)).length;
+    return isGoalWon(this.players, turns, own, openGoal(start, this.taken).length);
+  }
+
+  /** Every move with what it leaves to do, or WON. The move brings the turns played to `turns`. */
+  options(start: number, holes: number[], turns: number): Option[] {
     const result: Option[] = [];
     const goal = opposite(start);
     const open = openGoal(start, this.taken);
     const now = weigh(start, holes, this.taken);
     const manyOut = holes.filter((h) => POINT_OF[h] !== goal).length > MATCHED;
+    // As the early rounds end, a goal that is already full can win by itself.
+    const wonAnyway = this.won(start, holes, turns);
     const own = (h: number) => COST[start]![h]! + nearestDetour(DETOUR[start]![h]!, open);
     for (let piece = 0; piece < holes.length; piece++) {
       const from = holes[piece]!;
       // Until the goal itself changes, a move changes nothing but its own piece's share.
-      const simple = manyOut && POINT_OF[from] !== goal;
+      const simple = manyOut && !wonAnyway && POINT_OF[from] !== goal;
       const others = simple ? now - own(from) : 0;
       for (const to of reach(this.taken, from, this.before, this.style.hops)) {
         if (!mayStop(start, from, to)) continue;
@@ -179,7 +192,7 @@ class Planner {
           continue;
         }
         this.play(holes, option);
-        option.cost = weigh(start, holes, this.taken);
+        option.cost = this.won(start, holes, turns) ? WON : weigh(start, holes, this.taken);
         this.takeBack(holes, option);
       }
     }
@@ -188,20 +201,21 @@ class Planner {
   }
 
   /** The `width` best moves, best first. */
-  best(start: number, holes: number[], width: number): Option[] {
-    const options = this.options(start, holes);
+  best(start: number, holes: number[], width: number, turns: number): Option[] {
+    const options = this.options(start, holes, turns);
     if (width > 1) return options.sort((a, b) => a.cost - b.cost).slice(0, width);
     return options.length ? [options.reduce((a, b) => (b.cost < a.cost ? b : a))] : [];
   }
 
-  /** The value of a move once the best plan after it is followed through. */
-  follow(start: number, holes: number[], option: Option, depth = 0): number {
+  /** The value of a move, the last of `turns`, once the best plan after it is followed through. */
+  follow(start: number, holes: number[], option: Option, turns: number, depth = 0): number {
     const width = this.style.widths[depth];
     if (option.cost === WON || width === undefined || this.positions <= 0) return option.cost;
     this.play(holes, option);
     let best = Infinity;
-    for (const next of this.best(start, holes, width)) {
-      best = Math.min(best, this.follow(start, holes, next, depth + 1));
+    const later = turns + this.players;
+    for (const next of this.best(start, holes, width, later)) {
+      best = Math.min(best, this.follow(start, holes, next, later, depth + 1));
     }
     this.takeBack(holes, option);
     return best === Infinity ? option.cost : (1 - PATIENCE) * option.cost + PATIENCE * best;
@@ -216,12 +230,26 @@ export function chooseMove(view: ChineseCheckersView, level: BotLevel, random: (
   const start = startPoint(state.players, seat);
   const holes = [...state.pieces[seat]!];
   const taken = takenHoles(state.pieces);
-  const planner = new Planner(taken, style);
+  const turns = state.turns + 1;
+  const planner = new Planner(taken, style, state.players);
 
   if (legal[0]?.type !== 'move') return { type: 'pass' };
-  let options = planner.best(start, holes, Infinity);
+  let options = planner.best(start, holes, Infinity, turns);
   // The only moves may be hop chains longer than this bot notices.
   if (!options.length) return legal[Math.floor(random() * legal.length)]!;
+
+  if (style.careful) {
+    const givesAway = (option: Option) => {
+      planner.play(holes, option);
+      const lost = state.pieces.some(
+        (theirs, other) => other !== seat && planner.won(startPoint(state.players, other), theirs, turns),
+      );
+      planner.takeBack(holes, option);
+      return lost;
+    };
+    const safe = options.filter((o) => o.cost === WON || !givesAway(o));
+    if (safe.length) options = safe;
+  }
 
   // Easy bots, and everyone near the end, only make moves that bring the end closer. That is what
   // stops a bot going back and forth.
@@ -237,11 +265,11 @@ export function chooseMove(view: ChineseCheckersView, level: BotLevel, random: (
   let best = looked[0]!;
   let bestValue = Infinity;
   for (const option of looked) {
-    let value = option.cost === WON ? WON * 2 : planner.follow(start, holes, option);
+    let value = option.cost === WON ? WON * 2 : planner.follow(start, holes, option, turns);
     if (style.spoil && option.cost !== WON) {
       const theirs = [...state.pieces[rival]!];
       planner.play(holes, option);
-      const [reply] = planner.best(startPoint(state.players, rival), theirs, 1);
+      const [reply] = planner.best(startPoint(state.players, rival), theirs, 1, turns + 1);
       planner.takeBack(holes, option);
       if (reply) value -= style.spoil * reply.cost;
     }

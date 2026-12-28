@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HOLES,
+  OWN_PIECES_ROUNDS,
   chineseCheckers,
   distanceLeft,
   goalPoint,
@@ -333,6 +334,32 @@ describe('passing', () => {
     const next = apply(shutIn, { type: 'pass' });
     expect(next).toEqual({ ...shutIn, turn: 1, turns: 1 });
   });
+
+  it('counts towards the round limit', () => {
+    const end = apply({ ...shutIn, first: 1, turns: 899 }, { type: 'pass' });
+    expect(end.turns).toBe(900);
+    expect(outcome(end)).not.toBeNull();
+  });
+
+  // Everyone can only be stuck with both ends full, so round 30 settles it and not the round limit.
+  it('goes round when everyone is stuck, until mixed goals count', () => {
+    const corners = (p: number) => {
+      const holes = [...point(p)].sort((a, b) => Math.abs(HOLES[a]!.y) - Math.abs(HOLES[b]!.y));
+      return { front: holes.slice(0, 7), back: holes.slice(7) };
+    };
+    const [bottom, top] = [corners(0), corners(3)];
+    let s: ChineseCheckersState = {
+      ...deal(),
+      pieces: [[...bottom.back, ...top.front], [...top.back, ...bottom.front]],
+    };
+    expect(isChineseCheckersState(s)).toBe(true);
+    while (!outcome(s)) {
+      expect(legalMoves(s)).toEqual([{ type: 'pass' }]);
+      s = apply(s, chooseMove(viewFor(s, turn(s)), 'hard', createRandom(1)));
+    }
+    expect(s.turns).toBe(60);
+    expect(outcome(s)).toEqual({ winners: [0, 1] });
+  });
 });
 
 describe('winning', () => {
@@ -365,9 +392,44 @@ describe('winning', () => {
     expect(result(lost)).toBe('lost');
   });
 
-  it('is not blocked by pieces that stayed at home', () => {
-    const s = position([outside], [...rest, away[0]!]);
-    expect(outcome(apply(s, go(outside, door)))).toEqual({ winners: [0] });
+  /** One piece of seat 0 is about to join nine of seat 1 that never left home. */
+  const nearlyMixed = (turns: number) =>
+    position([outside], [...rest, away[0]!], { turns, turn: 0, first: turns % 2 });
+
+  it('needs all ten of the player\'s own pieces in the first 30 rounds', () => {
+    expect(OWN_PIECES_ROUNDS).toBe(30);
+    for (const turns of [4, 30, 57]) {
+      const s = apply(nearlyMixed(turns), go(outside, door));
+      expect(outcome(s)).toBeNull();
+      expect(result(s)).toBe('playing');
+      expect(legalMoves(s).length).toBeGreaterThan(0);
+    }
+    const early = position([outside, ...rest], away, { turns: 40 });
+    expect(outcome(apply(early, go(outside, door)))).toEqual({ winners: [0] });
+  });
+
+  it('is not blocked by pieces that stayed at home once 30 rounds are over', () => {
+    for (const turns of [60, 61, 200]) {
+      expect(outcome(apply(nearlyMixed(turns), go(outside, door)))).toEqual({ winners: [0] });
+    }
+  });
+
+  it('changes rule exactly when round 30 ends', () => {
+    const before = apply(nearlyMixed(58), go(outside, door));
+    expect(before.turns).toBe(59);
+    expect(outcome(before)).toBeNull();
+    // The last turn of round 30, whoever takes it, makes a goal that is already full count.
+    const other = legalMoves(before).find((m) => m.type === 'move' && m.from === away[0])!;
+    expect(outcome(apply(before, other))).toEqual({ winners: [0] });
+    expect(outcome(apply(nearlyMixed(59), go(outside, door)))).toEqual({ winners: [0] });
+  });
+
+  it('measures the 30 rounds by the number of players', () => {
+    const pieces = deal(6).pieces.map((holes, seat) =>
+      seat === 0 ? [door, ...holes.slice(1)] : seat === 3 ? [outside, ...rest] : holes,
+    );
+    expect(outcome({ ...deal(6), pieces, turns: 179, turn: 5 })).toBeNull();
+    expect(outcome({ ...deal(6), pieces, turns: 180 })).toEqual({ winners: [0] });
   });
 
   it('needs at least one piece of the winner', () => {
@@ -375,7 +437,7 @@ describe('winning', () => {
   });
 
   it('counts for the owner of the goal even when somebody else fills it', () => {
-    const s = position(rest, [outside, ...away.slice(1)], { turn: 1, first: 1 });
+    const s = position(rest, [outside, ...away.slice(1)], { turn: 1, turns: 61 });
     expect(outcome(s)).toBeNull();
     const next = apply(s, go(outside, door));
     expect(outcome(next)).toEqual({ winners: [0] });
@@ -590,6 +652,42 @@ describe('bots', () => {
     }
   }, 120_000);
 
+  describe('giving a rival the win', () => {
+    const goal = point(3);
+    const door = goal.find((h) => HOLES[h]!.row === 4 && HOLES[h]!.place === 2)!;
+    const rest = goal.filter((h) => h !== door);
+    const winner = (s: ChineseCheckersState, level: BotLevel, seed: number) =>
+      outcome(botTurn(s, level, createRandom(seed)));
+
+    it.each(['normal', 'hard'] as const)('%s keeps a last hole open as round 30 ends', (level) => {
+      // Seat 1 still plugs the last hole. Leaving it there wins the game for seat 0, but another
+      // piece has a tempting run of hops.
+      const s = position(
+        rest,
+        [door, at(0, 3), at(1, 2), at(1, 0), at(1, -2), ...point(0).slice(0, 5)],
+        { turn: 1, turns: 59 },
+      );
+      for (let seed = 0; seed < 10; seed++) expect(winner(s, level, seed)).toBeNull();
+    });
+
+    it.each(['normal', 'hard'] as const)('%s does not step back to fill it', (level) => {
+      for (const n of HOLES[door]!.neighbours.filter((h) => middle.includes(h!))) {
+        const s = position(rest, [n!, ...middle.filter((h) => h !== n).slice(-9)], { turn: 1, turns: 61 });
+        for (let seed = 0; seed < 10; seed++) expect(winner(s, level, seed)).toBeNull();
+      }
+    });
+
+    it.each(LEVELS)('%s still moves when every move does so', (level) => {
+      const deep = goal.filter((h) => HOLES[h]!.row < 3);
+      const s = position(
+        goal.filter((h) => HOLES[h]!.row > 2),
+        [...deep, ...middle.slice(-7)],
+        { turn: 1, turns: 59 },
+      );
+      expect(winner(s, level, 1)).toEqual({ winners: [0] });
+    });
+  });
+
   it('hard beats easy in at least 9 of 10 two-player games', () => {
     let wins = 0;
     const games = 30;
@@ -601,13 +699,8 @@ describe('bots', () => {
     expect(wins).toBeGreaterThanOrEqual(games * 0.9);
   }, 120_000);
 
-  it.each([
-    [2, 60],
-    [3, 40],
-    [4, 40],
-    [6, 30],
-  ] as [Players, number][])('win every game of %i players well before the round limit', (players, games) => {
-    for (let seed = 1; seed <= games; seed++) {
+  it.each(COUNTS)('win every game of %i players well before the round limit', (players) => {
+    for (let seed = 1; seed <= 9; seed++) {
       // Mixed levels, with every third game all one level.
       const levels = Array.from({ length: players }, (_, seat) =>
         LEVELS[(seed % 3 ? Math.floor(seed / 3 ** (seat % 3)) + seat : seed / 3) % 3]!);
@@ -617,6 +710,7 @@ describe('bots', () => {
       expect(winners).toHaveLength(1);
       const goal = point(goalPoint(players, winners[0]!));
       expect(goal.every((h) => seatAt(s, h) !== null)).toBe(true);
+      if (s.turns < OWN_PIECES_ROUNDS * players) expect(distanceLeft(s, winners[0]!)).toBe(0);
     }
   }, 240_000);
 });

@@ -36,6 +36,11 @@ export interface ChineseCheckersState {
 
 const PIECES = 10;
 export const ROUND_LIMIT = 300;
+/**
+ * For this many rounds a goal must hold all ten of its player's own pieces. After that, pieces
+ * that never left home no longer stand in the way of a win.
+ */
+export const OWN_PIECES_ROUNDS = 30;
 /** Half the width of the middle; points reach twice as far. */
 const SIDE = 4;
 
@@ -218,12 +223,16 @@ function boardMoves(s: ChineseCheckersState): Move[] {
   );
 }
 
-/** True when every hole of the seat's goal is taken and one of the pieces there is its own. */
+/** Whether a goal with this many own pieces and open holes has been won once `turns` are played. */
+export function isGoalWon(players: Players, turns: number, own: number, open: number): boolean {
+  return own === PIECES || (open === 0 && own > 0 && turns >= OWN_PIECES_ROUNDS * players);
+}
+
 function goalFilled(s: ChineseCheckersState, seat: number): boolean {
   const goal = POINTS[goalPoint(s.players, seat)]!;
-  return (
-    goal.some((h) => s.pieces[seat]!.includes(h)) && goal.every((h) => seatAt(s, h) !== null)
-  );
+  const own = goal.filter((h) => s.pieces[seat]!.includes(h)).length;
+  const open = goal.filter((h) => seatAt(s, h) === null).length;
+  return isGoalWon(s.players, s.turns, own, open);
 }
 
 function outcome(s: ChineseCheckersState): { winners: number[] } | null {
