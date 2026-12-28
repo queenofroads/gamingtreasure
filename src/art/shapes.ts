@@ -57,19 +57,24 @@ const PIPS: Record<string, [number, number][]> = (() => {
   };
 })();
 
-function court(rank: string, name: Suit): string {
+/** Head and shoulders of a jack, queen or king, rising from 0,0. */
+function bust(rank: string, name: Suit): string {
   const robe = isRed(name) ? CORAL : '#1D6470';
   const crown = {
     K: `<path d="M-12-39L-14-54L-6-47L0-57L6-47L14-54L12-39Z" fill="url(#g-gold)"/><path d="M-9-30C-9-12 9-12 9-30C5-25-5-25-9-30Z" fill="#7A4A24"/>`,
     Q: `<path d="M-11-40C-17-20-16-14-10-12L-7-30ZM11-40C17-20 16-14 10-12L7-30Z" fill="#7A4A24"/><path d="M-11-39C-13-46-12-50-13-52C-8-49-7-49-5-46C-3-50-1-52 0-56C1-52 3-50 5-46C7-49 8-49 13-52C12-50 13-46 11-39Z" fill="url(#g-gold)"/>`,
     J: `<path d="M-13-39C-15-50 8-54 14-41L13-37Z" fill="${robe}"/><path d="M8-46C20-60 22-50 15-42Z" fill="url(#g-gold)"/>`,
   }[rank];
-  const half = `
+  return `
     <path d="M-28 0V-9C-20-22-9-20 0-20S20-22 28-9V0Z" fill="${robe}"/>
     <path d="M-7-20L0-6L7-20V0H-7Z" fill="url(#g-gold)"/><path d="M-22-13L-16 0M22-13L16 0" stroke="#F6E7C8" stroke-width="2.5"/>
     <ellipse cx="0" cy="-30" rx="9" ry="11.5" fill="#F4CFA0"/>
     <circle cx="-3.4" cy="-31" r="1.2" fill="${INK}"/><circle cx="3.4" cy="-31" r="1.2" fill="${INK}"/>
     ${crown}`;
+}
+
+function court(rank: string, name: Suit): string {
+  const half = bust(rank, name);
   return `<rect x="-29" y="-59" width="58" height="118" rx="4" fill="#FFF6DF" stroke="${GOLD}" stroke-width="1.5"/>
     <g>${half}</g><g transform="rotate(180)">${half}</g><path d="M-28 0H28" stroke="${GOLD}" stroke-width="2"/>`;
 }
@@ -80,17 +85,45 @@ const placed = ({ x, y, rot = 0, scale = 1 }: Place, inner: string) =>
   `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
     <rect x="-46" y="-64" width="100" height="140" rx="9" fill="#06222A" opacity=".28"/>${inner}</g>`;
 
+/** The middle of a card: pips, one large ace or a court figure. */
+function face(rank: string, name: Suit): string {
+  if (rank === 'A') return suit(name, 0, 2, 56);
+  if (rank in PIPS) return PIPS[rank]!.map(([x, y]) => suit(name, x, y, 21, suitColour(name), y > 0 ? 180 : 0)).join('');
+  return court(rank, name);
+}
+
+const cardFront = (inner: string) =>
+  `<rect x="-50" y="-70" width="100" height="140" rx="9" fill="url(#g-card)" stroke="#CDB68C" stroke-width="1"/>${inner}`;
+
 /** A playing card, 100 by 140, placed by its centre. */
 export function card(place: Place, rank: string, name: Suit): string {
   const fill = suitColour(name);
   const corner = `<text x="-39" y="-47" text-anchor="middle" font-size="${rank === '10' ? 19 : 23}" ${rank === '10' ? 'letter-spacing="-2"' : ''} fill="${fill}">${rank}</text>${suit(name, -39, -34, 14)}`;
-  let face: string;
-  if (rank === 'A') face = suit(name, 0, 2, 56);
-  else if (rank in PIPS) face = PIPS[rank]!.map(([x, y]) => suit(name, x, y, 21, fill, y > 0 ? 180 : 0)).join('');
-  else face = court(rank, name);
-  return placed(
-    place,
-    `<rect x="-50" y="-70" width="100" height="140" rx="9" fill="url(#g-card)" stroke="#CDB68C" stroke-width="1"/>${face}${corner}<g transform="rotate(180)">${corner}</g>`,
+  return placed(place, cardFront(`${face(rank, name)}${corner}<g transform="rotate(180)">${corner}</g>`));
+}
+
+/**
+ * The same card for play. Rank and suit sit side by side along the top edge,
+ * so both still show when another card covers all but a strip.
+ */
+export function playCard(rank: string, name: Suit): string {
+  const label = (size: number, y: number) =>
+    `<text x="-43" y="${y}" font-size="${size}" ${rank === '10' ? 'letter-spacing="-2"' : ''} fill="${suitColour(name)}">${rank}</text>`;
+  const x = rank === '10' ? -4 : -13;
+  return cardFront(
+    `<g transform="translate(0 8) scale(.84)">${face(rank, name)}</g>${label(27, -46)}${suit(name, x, -55, 19)}<g transform="rotate(180)">${label(20, -50)}</g>`,
+  );
+}
+
+/** For cards about 45 pixels wide: a rank and suit twice the size, and one simple picture. */
+export function smallCard(rank: string, name: Suit): string {
+  const isCourt = 'JQK'.includes(rank);
+  const wide = rank === '10';
+  const picture = isCourt
+    ? `<g transform="translate(0 69) scale(1.24)">${bust(rank, name)}</g>`
+    : suit(name, 0, 26, 62);
+  return cardFront(
+    `${picture}<text x="-45" y="-29" font-size="48" ${wide ? 'letter-spacing="-4"' : ''} fill="${suitColour(name)}">${rank}</text>${suit(name, wide ? 33 : 29, -46, wide ? 25 : 31)}`,
   );
 }
 

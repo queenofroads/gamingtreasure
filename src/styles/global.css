@@ -55,7 +55,8 @@ h2 {
   line-height: 1.2;
 }
 
-svg text {
+/* Not `svg text`: a drawing repeated with <use> does not count as being inside its svg. */
+text {
   font-family: var(--display);
 }
 
