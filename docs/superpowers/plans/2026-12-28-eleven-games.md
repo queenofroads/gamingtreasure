@@ -46,7 +46,7 @@ Every game: rule tests written first, a random-play test over many seeds checkin
 ### Task A2: FreeCell, Crazy Eights
 
 - **FreeCell:** standard deal, 4 cells. Moves carry a count; a run may move only if (free cells + 1) x 2^(empty columns, not counting an empty target) allows it. Helpers `foundationMove` and `canAutoFinish` as in Solitaire.
-- **Crazy Eights:** options `{ bots: 1 | 2 | 3 }`; 7 cards each with 1 bot, otherwise 5. Match suit or rank; an eight is always playable and names a suit. A player who cannot play draws until able to, and may not draw when able to play. An empty stock is refilled from the discards under the top card; with nothing left to draw, pass. If everyone passes in turn, the lowest hand wins (eights 50, court cards 10, aces 1), ties shared. The starting card is not an eight. Bot has one level.
+- **Crazy Eights:** options `{ bots: 1 | 2 | 3 }`; 7 cards each with 1 bot, otherwise 5. Match suit or rank; an eight is always playable and names a suit. A player who cannot play draws until able to, and may not draw when able to play. An empty stock is refilled once per round from the discards under the top card, so every round ends; after that, with nothing left to draw, pass. If everyone passes in turn, the lowest hand wins (eights 50, court cards 10, aces 1), ties shared. The starting card is not an eight. Bot has one level.
 
 ### Task A3: Four in a Row, Checkers, Chess
 
