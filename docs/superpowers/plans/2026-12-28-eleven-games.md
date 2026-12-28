@@ -112,7 +112,7 @@ Solitaire's look, behaviour and browser tests stay exactly as they are. That is 
     live: () => S | null;          // the truth between two drawings
     result: 'playing' | 'won' | 'lost' | 'draw';
     stats: Stats | null;           // set when a counted game ends
-    discarded: boolean;            // an unreadable save was thrown away
+    notice: string | null;         // why a save could not be used, gone after the first move
     canUndo: boolean;
     play: (move: M) => boolean;    // false when the rules forbid it
     undo: () => void;
@@ -123,7 +123,7 @@ Solitaire's look, behaviour and browser tests stay exactly as they are. That is 
   ```
 
   Leaving a started, unfinished game for a new deal counts as played, as Solitaire does now. A lost or drawn game counts as played and not won. The `?seed=` address works for every game.
-- `src/table/Frame.tsx`: the game bar (Back to games, title, New game, Undo when offered, Rules, Settings when offered), the "Bury this game" question, the notice for an unreadable save and the spoken status. Children are the board. Props include `busy` for moments when the buttons must wait.
+- `src/table/Frame.tsx`: the game bar (Back to games, title, New game, Undo when offered, Rules, Settings when offered), the "Bury this game" question, the notice for a save that could not be used and the spoken status. Children are the board. Props include `busy` for moments when the buttons must wait.
 - `src/table/End.tsx`: the end panel with the chest. Props `result`, `heading`, `children` for the detail, `stats`, `onAgain`. The chest opens only for a win; a loss or draw shows it shut, in kind words. The heading takes the focus.
 - `src/table/Choice.tsx`: `Choice` (a set of radio cards with a line of explanation each) and `useChoice(key, allowed, fallback)`, which ignores a stored value that is not allowed.
 - `src/table/drag.ts`, `src/table/flight.ts`: moved, working on a board without a stock.
