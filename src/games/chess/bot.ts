@@ -1,6 +1,6 @@
 import { LOST, search, type Effort, type SearchBoard } from '../search';
 import type { BotLevel } from '../types';
-import { chess, readFen, toMove, toPosition, type ChessMove, type ChessView } from './engine';
+import { CLOCK_LIMIT, chess, readFen, toMove, toPosition, type ChessMove, type ChessView } from './engine';
 import {
   BISHOP,
   KING,
@@ -27,7 +27,6 @@ const LEVELS: Record<BotLevel, Effort> = {
 const SLIP_CHANCE = 0.4;
 const SLIP: Effort = { depth: 1, positions: 100, spread: 120, settle: false };
 
-const CLOCK_LIMIT = 100;
 const WORTH = [0, 100, 320, 330, 500, 900, 0];
 /** How much each piece keeps the game from being an endgame; 24 in all at the start. */
 const PHASE = [0, 0, 1, 1, 2, 4, 0];

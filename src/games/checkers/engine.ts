@@ -27,7 +27,7 @@ export interface CheckersState {
 /** Why the game is over: all pieces taken, no move left, or one of the two draws. */
 export type CheckersEnd = 'captured' | 'blocked' | 'repetition' | 'quiet';
 
-const QUIET_LIMIT = 80;
+export const QUIET_LIMIT = 80;
 const REPEATS = 3;
 const LETTERS = 'Ll.dD'; // piece number + 2
 const START =

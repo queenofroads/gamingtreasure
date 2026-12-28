@@ -1,7 +1,7 @@
 import { createRandom } from '../../lib/random';
 import { LOST, search, type Effort, type SearchBoard } from '../search';
 import type { BotLevel } from '../types';
-import { checkers, signOf, toCells, type CheckersMove, type CheckersView } from './engine';
+import { QUIET_LIMIT, checkers, signOf, toCells, type CheckersMove, type CheckersView } from './engine';
 import { captured, capturesOn, movesOn, playOn, KING, type Cells, type SideSign } from './rules';
 
 const LEVELS: Record<BotLevel, Effort> = {
@@ -14,7 +14,6 @@ const LEVELS: Record<BotLevel, Effort> = {
 const SLIP_CHANCE = 0.45;
 const SLIP: Effort = { depth: 1, positions: 100, spread: 90, settle: false };
 
-const QUIET_LIMIT = 80;
 const MAN_WORTH = 100;
 const KING_WORTH = 150;
 

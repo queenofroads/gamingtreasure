@@ -9,7 +9,6 @@ import {
   WHITE_LONG,
   WHITE_SHORT,
   fromOf,
-  pack,
   promotionOf,
   toOf,
   type PackedMove,
@@ -51,7 +50,6 @@ export interface ChessState {
 export type ChessEnd = 'checkmate' | 'stalemate' | 'repetition' | 'fifty-moves' | 'material';
 
 const LETTERS = 'kqrbnp.PNBRQK'; // piece number + 6
-const PROMOTIONS: Record<Promotion, number> = { n: 2, b: 3, r: 4, q: 5 };
 const RIGHTS: readonly [string, number][] = [
   ['K', WHITE_SHORT],
   ['Q', WHITE_LONG],
@@ -59,7 +57,7 @@ const RIGHTS: readonly [string, number][] = [
   ['q', BLACK_LONG],
 ];
 const REPEATS = 3;
-const CLOCK_LIMIT = 100;
+export const CLOCK_LIMIT = 100;
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 /** A square's name, column letter then row number: 'a1' is at the bottom left. */
