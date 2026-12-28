@@ -77,16 +77,73 @@ Every game: rule tests written first, a random-play test over many seeds checkin
 
 ## Phase B: shared table parts
 
-### Task B1
+Starts from the finished First Look with all engine branches that are ready joined in. Everything here lives in `src/table/`, holds no rules of any one game, and is used by every table.
 
-- [ ] Take the game bar, settings dialog, win panel, saving with undo, drag handling and result counting out of Solitaire into shared pieces, with Solitaire's browser tests unchanged and passing. Add a seat panel for bots, a level setting, and a background worker that runs `chooseMove` and drops answers to cancelled questions.
+### Task B1: take the shared parts out of Solitaire
 
-Exact names are written into this plan once Task 6 has settled the code they come from.
+Solitaire's look, behaviour and browser tests stay exactly as they are. That is the proof that nothing broke.
 
-## Phase C: tables (the same four groups at once)
+**Produces:**
+
+- `src/table/useGame.ts`: `useGame<S, M>(config: GameConfig<S, M>): Game<S, M>`. It owns the live state, saving, undo, picking up a newer save, counting results and the spoken line.
+
+  ```ts
+  interface GameConfig<S, M> {
+    slug: string;
+    engine: Engine<S, M>;
+    isState: (d: unknown) => d is S;
+    /** Read at every new deal, so a changed setting starts with the next one. */
+    options: () => unknown;
+    /** False for an untouched deal, which is neither saved nor counted. */
+    started: (s: S) => boolean;
+    /** What a screen reader hears after a move. */
+    describe: (before: S, move: M, after: S) => string;
+    /** Left out: no Undo. Otherwise true for a position Undo may stop at, such as the person's own turn. */
+    undoStop?: (s: S) => boolean;
+    /** False when the result is nobody's to count, as with two people on one device. */
+    counts?: (s: S) => boolean;
+    /** The finished game stays saved and is shown again, as the daily word needs. */
+    keepFinished?: boolean;
+    /** Before the page is drawn: the place to clear a selection, stop a drag and plan movement. */
+    onChange?: (change: { kind: 'load' | 'deal' | 'move' | 'undo' | 'pickup'; before: S | null; after: S }) => void;
+  }
+  interface Game<S, M> {
+    state: S | null;               // null until the page has loaded
+    live: () => S | null;          // the truth between two drawings
+    result: 'playing' | 'won' | 'lost' | 'draw';
+    stats: Stats | null;           // set when a counted game ends
+    discarded: boolean;            // an unreadable save was thrown away
+    canUndo: boolean;
+    play: (move: M) => boolean;    // false when the rules forbid it
+    undo: () => void;
+    deal: () => void;
+    say: (text: string) => void;
+    spoken: string;
+  }
+  ```
+
+  Leaving a started, unfinished game for a new deal counts as played, as Solitaire does now. A lost or drawn game counts as played and not won. The `?seed=` address works for every game.
+- `src/table/Frame.tsx`: the game bar (Back to games, title, New game, Undo when offered, Rules, Settings when offered), the "Bury this game" question, the notice for an unreadable save and the spoken status. Children are the board. Props include `busy` for moments when the buttons must wait.
+- `src/table/End.tsx`: the end panel with the chest. Props `result`, `heading`, `children` for the detail, `stats`, `onAgain`. The chest opens only for a win; a loss or draw shows it shut, in kind words. The heading takes the focus.
+- `src/table/Choice.tsx`: `Choice` (a set of radio cards with a line of explanation each) and `useChoice(key, allowed, fallback)`, which ignores a stored value that is not allowed.
+- `src/table/drag.ts`, `src/table/flight.ts`: moved, working on a board without a stock.
+- `src/table/bots.ts`: `useBots(config)` asks the bot for a move whenever it is a bot's turn, in a background worker, and plays it after a short, steady pause. `serveBot(chooseMove)` is the worker's side; each game has a two-line `bot.worker.ts`. Every question carries a number, and an answer to an old question (undo, new game, pick-up, leaving) is dropped. If a worker cannot start, the same function runs on the page after it has been drawn. An illegal answer or an error never freezes the game: the first legal move is played.
+- `src/table/Seats.tsx`: who is playing, whose turn it is, "thinking", and a line per seat such as a score or card count.
+- `src/components/Card.tsx` takes the shared `DeckCard` with an optional `up`; Solitaire's own suit type goes.
+- `src/table/table.css`: the shared styles from Solitaire's `table.css`, which keeps only its own.
+
+**Tests:** all existing browser tests pass unchanged except for moved import paths. Unit tests for the bot question numbers and `useChoice` values. The README's "Add a game" steps match.
+
+### Task B2: the Crazy Eights table
+
+The first game with bots, built before the rest so the shared parts are proved by a second, very different game. Meets everything in Phase C. Problems found in the shared parts are fixed there. A hand can reach about 30 cards and must stay readable and tappable on a 360 px phone.
+
+## Phase C: tables (in groups at once)
+
+The puzzle games use no bots and may start as soon as B1 is accepted. The others follow B2.
 
 - [ ] Each game gets `src/games/<slug>/Table.tsx`, `src/pages/<slug>.astro` with rules and questions, and browser tests for start, finish, save and resume, keyboard play, accessibility and a 360 px phone.
-- [ ] Chess, Checkers and Four in a Row offer a bot or two people on one device.
+- [ ] Chess, Checkers, Chinese Checkers and Four in a Row offer bots or people on one device.
 
 ## Phase D: joining up
 
