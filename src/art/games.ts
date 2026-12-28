@@ -4,13 +4,34 @@ import {
 
 /** One drawing per game, 320 by 240. Pure markup, drawn at build time. */
 
-const ground = (from: string, to: string, id: string) =>
-  `<linearGradient id="b-${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient><rect width="320" height="240" fill="url(#b-${id})"/>`;
+/** Background colours, light corner to dark corner. */
+const GROUNDS = {
+  sol: ['#2E8580', '#155157'],
+  fre: ['#F9CB5C', '#DD9B1C'],
+  spa: ['#F0745D', '#C44536'],
+  hea: ['#FBEFD6', '#E8CFA0'],
+  cra: ['#B4DFCF', '#6FB29F'],
+  che: ['#1B5A63', '#0A2F37'],
+  fou: ['#D3EDE2', '#93CBB9'],
+  sud: ['#EE715B', '#BF4133'],
+  han: ['#1D5E6B', '#7FBFAF'],
+  tre: ['#17525C', '#092C34'],
+} as const;
+
+/**
+ * Goes in an SVG that is never hidden. Continue playing reuses these drawings, and a
+ * gradient kept inside a tile stops painting everywhere once that tile is filtered out.
+ */
+export const GROUND_DEFS = Object.entries(GROUNDS)
+  .map(([id, [from, to]]) => `<linearGradient id="b-${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`)
+  .join('');
+
+const ground = (id: keyof typeof GROUNDS) => `<rect width="320" height="240" fill="url(#b-${id})"/>`;
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 const solitaire = () =>
-  ground('#2E8580', '#155157', 'sol') +
+  ground('sol') +
   `<path d="M0 190C80 160 210 230 320 180V240H0Z" fill="#06222A" opacity=".16"/>` +
   card({ x: 66, y: 104, scale: 0.94 }, 'K', 'spade') +
   cardBack({ x: 164, y: 104, scale: 0.94 }) +
@@ -25,7 +46,7 @@ const freecell = () => {
   const column = (x: number, cards: [string, Parameters<typeof card>[2]][]) =>
     cards.map(([r, s], i) => card({ x, y: 172 + i * 23, scale: 0.63 }, r, s)).join('');
   return (
-    ground('#F9CB5C', '#DD9B1C', 'fre') +
+    ground('fre') +
     range(4).map(cell).join('') +
     column(49, [['10', 'spade'], ['9', 'heart'], ['8', 'club']]) +
     column(123, [['6', 'diamond'], ['5', 'spade'], ['4', 'heart']]) +
@@ -39,7 +60,7 @@ const freecell = () => {
 const spades = () => {
   const hand = ['10', 'J', 'Q', 'K', 'A'];
   return (
-    ground('#F0745D', '#C44536', 'spa') +
+    ground('spa') +
     `<path d="M0 206C90 168 230 168 320 206V240H0Z" fill="#8E2C22" opacity=".45"/>` +
     hand
       .map((rank, i) => {
@@ -56,7 +77,7 @@ const spades = () => {
 };
 
 const hearts = () =>
-  ground('#FBEFD6', '#E8CFA0', 'hea') +
+  ground('hea') +
   suit('heart', 236, 78, 176, '#06222A', 12).replace('/>', ' opacity=".16"/>') +
   suit('heart', 230, 70, 176, 'url(#g-coral)', 12) +
   `<path d="M184 52C186 30 200 18 212 20" stroke="#FFD0C2" stroke-width="8" stroke-linecap="round" fill="none"/>` +
@@ -66,7 +87,7 @@ const hearts = () =>
   card({ x: 108, y: 128, scale: 1.42, rot: -9 }, 'Q', 'spade');
 
 const crazyEights = () =>
-  ground('#B4DFCF', '#6FB29F', 'cra') +
+  ground('cra') +
   range(12)
     .map((i) => `<path d="M160 124L${Math.round(160 + 300 * Math.cos((i * Math.PI) / 6))} ${Math.round(124 + 300 * Math.sin((i * Math.PI) / 6))}L${Math.round(160 + 300 * Math.cos((i * Math.PI) / 6 + 0.26))} ${Math.round(124 + 300 * Math.sin((i * Math.PI) / 6 + 0.26))}Z" fill="#E3F4EA" opacity=".4"/>`)
     .join('') +
@@ -116,7 +137,7 @@ const chess = () => {
   const [rx, ry] = at(6, 0);
   const [lx, ly] = at(0, 6);
   return (
-    ground('#1B5A63', '#0A2F37', 'che') +
+    ground('che') +
     poly([[lx, ly], [x, y], [x, y + 16], [lx, ly + 16]], '#C98412') +
     poly([[rx, ry], [x, y], [x, y + 16], [rx, ry + 16]], '#8A5706') +
     squares +
@@ -141,7 +162,7 @@ const fourInARow = () => {
     )
     .join('');
   return (
-    ground('#D3EDE2', '#93CBB9', 'fou') +
+    ground('fou') +
     `<rect x="9" y="53" width="310" height="220" rx="14" fill="#06222A" opacity=".25"/><rect x="4" y="48" width="312" height="220" rx="14" fill="#1F6E75"/><path d="M4 62Q4 48 18 48H302Q316 48 316 62" fill="none" stroke="#6FB2AC" stroke-width="3"/>` +
     holes +
     `<path d="M221 0V14M249 0V14" stroke="#FFF1C4" stroke-width="4" stroke-linecap="round"/><circle cx="237" cy="35" r="20" fill="#06222A" opacity=".3"/><circle cx="235" cy="31" r="20" fill="#B8740C"/><circle cx="235" cy="29" r="20" fill="url(#g-gold)"/><circle cx="235" cy="29" r="12" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5"/>`
@@ -197,7 +218,7 @@ const sudoku = () => {
       .map((i) => `<path d="M${i * s} 0V${6 * s}M0 ${i * s}H${6 * s}" stroke="${colour}" stroke-width="${width}" stroke-linecap="round"/>`)
       .join('');
   return (
-    ground('#EE715B', '#BF4133', 'sud') +
+    ground('sud') +
     `<g transform="translate(42 26) rotate(-6)"><rect x="-10" y="-8" width="232" height="232" rx="6" fill="#06222A" opacity=".28"/><rect x="-16" y="-16" width="236" height="236" rx="6" fill="url(#g-card)"/>` +
     `<rect x="${3 * s}" width="${3 * s}" height="${3 * s}" fill="${SEAGLASS}" opacity=".45"/><rect y="${3 * s}" width="${3 * s}" height="${3 * s}" fill="${SEAGLASS}" opacity=".45"/>` +
     `${lines(1, 1.2, '#9DB5AC')}${lines(3, 3.5, INK)}${text}</g>` +
@@ -211,7 +232,7 @@ const hangman = () => {
   const letter = (x: number, y: number, rot: number, text: string) =>
     `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-17" y="-17" width="34" height="38" rx="6" fill="#06222A" opacity=".3"/><rect x="-18" y="-20" width="36" height="38" rx="6" fill="url(#g-card)"/>${text ? `<text y="8" text-anchor="middle" font-size="26" fill="${INK}">${text}</text>` : `<path d="M-9 9H9" stroke="${CORAL}" stroke-width="4" stroke-linecap="round"/>`}</g>`;
   return (
-    ground('#1D5E6B', '#7FBFAF', 'han') +
+    ground('han') +
     `<circle cx="258" cy="50" r="58" fill="${SAND}" opacity=".1"/><circle cx="258" cy="50" r="40" fill="${SAND}" opacity=".14"/><circle cx="258" cy="50" r="26" fill="#FBF0D8"/><circle cx="250" cy="44" r="5" fill="#E8D5AC"/><circle cx="266" cy="57" r="3.5" fill="#E8D5AC"/>` +
     `<path d="M0 150C40 140 70 158 110 148S200 142 240 152S300 146 320 150V240H0Z" fill="#2B7C80"/>` +
     `<g transform="rotate(-5 160 160)"><path d="M159 150V34" stroke="#7A4A1C" stroke-width="8" stroke-linecap="round"/><path d="M166 40C220 56 222 104 166 126Z" fill="#06222A" opacity=".18"/><path d="M165 38C212 54 214 100 165 122C176 96 176 62 165 38Z" fill="url(#g-ivory)"/><path d="M177 64C190 68 196 76 197 82L176 90C178 82 178 72 177 64Z" fill="${CORAL}"/><path d="M155 36L118 28L155 20Z" fill="${CORAL}"/>` +
@@ -235,7 +256,7 @@ const treasureWord = () => {
     })
     .join('');
   return (
-    ground('#17525C', '#092C34', 'tre') +
+    ground('tre') +
     `<circle cx="160" cy="80" r="150" fill="url(#g-glow)" opacity=".35"/>` +
     coin(60, 108, 24) + coin(148, 114, 20) + coin(98, 68, 46) + compass + row
   );

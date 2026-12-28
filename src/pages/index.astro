@@ -1,4 +1,5 @@
 ---
+import { GROUND_DEFS } from '../art/games';
 import GameBrowser from '../components/GameBrowser';
 import GameTile from '../components/GameTile.astro';
 import MapScene from '../components/MapScene.astro';
@@ -28,13 +29,28 @@ const readySlugs = GAMES.filter((game) => game.ready).map((game) => game.slug);
 
   <!-- Holds the place of Continue playing until the script fills it, so nothing jumps. -->
   <script is:inline define:vars={{ readySlugs }}>
-    try {
-      if (readySlugs.some((slug) => localStorage.getItem(`gt:game:${slug}`)))
-        document.documentElement.dataset.saved = '';
-    } catch {}
+    // Must agree with savedSlugs() in src/lib/storage.ts, which skips damaged saves.
+    const isSaved = (slug) => {
+      try {
+        const save = JSON.parse(localStorage.getItem(`gt:game:${slug}`));
+        return (
+          typeof save === 'object' &&
+          save !== null &&
+          typeof save.version === 'number' &&
+          typeof save.savedAt === 'number' &&
+          'data' in save
+        );
+      } catch {
+        return false;
+      }
+    };
+    if (readySlugs.some(isSaved)) document.documentElement.dataset.saved = '';
   </script>
   <noscript><style>.finder { display: none !important; }</style></noscript>
 
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs set:html={GROUND_DEFS} />
+  </svg>
   <div class="games" id="games">
     <GameBrowser client:load>
       <ul class="tiles" role="list" aria-label="Games">

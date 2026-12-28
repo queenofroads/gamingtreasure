@@ -98,6 +98,45 @@ test('Continue playing appears without moving the page', async ({ page }) => {
   expect(Math.abs(after!.y - before!.y)).toBeLessThan(1);
 });
 
+test('the Continue playing drawing stays whole when its tile is filtered out', async ({ page }) => {
+  await seedSaves(page, ['solitaire']);
+  await page.goto('/');
+  const drawing = page.getByRole('region', { name: 'Continue playing' }).locator('svg');
+  const board = page.getByRole('button', { name: 'Board', exact: true });
+  await expect(drawing).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await drawing.screenshot({ animations: 'disabled' });
+  await board.click();
+  await expect(tiles(page)).toHaveCount(3);
+  const after = await drawing.screenshot({ animations: 'disabled' });
+  expect(after.equals(before)).toBe(true);
+});
+
+for (const [kind, value] of [
+  ['is not JSON', 'junk'],
+  ['is null', 'null'],
+  ['has no version', '{"savedAt":1,"data":{}}'],
+  ['has no time', '{"version":1,"data":{}}'],
+  ['has no data', '{"version":1,"savedAt":1}'],
+]) {
+  test(`a save that ${kind} does not move the page`, async ({ page }) => {
+    await page.addInitScript((text) => localStorage.setItem('gt:game:solitaire', text!), value);
+    // Hold the scripts back so the page is painted before they run.
+    await page.route('**/*.js', async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.continue();
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+    await tiles(page).first().waitFor();
+    const before = await tiles(page).first().boundingBox();
+    await expect(search(page)).toBeEnabled();
+    await expect(page.locator('html')).not.toHaveAttribute('data-saved');
+    const after = await tiles(page).first().boundingBox();
+    expect(Math.abs(after!.y - before!.y)).toBeLessThan(1);
+    await expect(page.getByText('Continue playing')).toHaveCount(0);
+  });
+}
+
 test('Surprise me opens a ready game', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Surprise me' }).click();
