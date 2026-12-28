@@ -8,7 +8,6 @@ import {
   isRecord,
   leadable,
   matches,
-  nextSeat,
   playedIds,
   SEATS,
   sortHand,

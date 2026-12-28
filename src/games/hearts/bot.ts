@@ -20,7 +20,7 @@ const CLUBS = 3;
 const QUEEN = 10; // her strength within spades
 const ALL_POINTS = 26;
 /** From this many points in one hand, with none elsewhere, a player may be after all of them. */
-const MOON_ALARM = 6;
+const MOON_ALARM = 3;
 /** Hard goes after all the points only when it gets them in at least this share of its tries. */
 const MOON_SURE = 0.85;
 
@@ -337,6 +337,14 @@ function couldShoot(view: HeartsView, t: Table): boolean {
   return losers <= 1;
 }
 
+/** Another seat that has every point so far and enough tricks to look as if it wants them all. */
+function rivalOf(view: HeartsView): number {
+  const seat = view.taken.findIndex((n) => n > 0);
+  if (seat < 0 || seat === view.seat || view.taken.some((n, i) => n > 0 && i !== seat)) return -1;
+  const won = view.tricks.filter((t) => t.winner === seat).length;
+  return view.taken[seat]! >= MOON_ALARM || won * 2 > view.tricks.length ? seat : -1;
+}
+
 /** How good a finished hand is for `seat`: the others' points against its own, and the game itself. */
 function worthOf(t: Table, seat: number, scores: number[]): number {
   const moon = t.taken.indexOf(ALL_POINTS);
@@ -403,6 +411,7 @@ function hardCard(view: HeartsView, t: Table, random: () => number): number {
   if (cards.length === 1) return cards[0]!;
   // Each card is tried twice: playing on carefully, and, while it is possible, going for all 26.
   const moon = view.taken.every((n, i) => i === seat || !n);
+  const rival = rivalOf(view);
   // The totals of both ways of playing on, and how often the second one brought in everything.
   const sums = cards.map(() => [0, 0, 0]);
   const deal = hiddenDealer(view, t, random);
@@ -414,7 +423,7 @@ function hardCard(view: HeartsView, t: Table, random: () => number): number {
     cards.forEach((card, i) => {
       for (let mode = 0; mode < (moon ? 2 : 1); mode++) {
         run.copy(world);
-        run.shooter = mode ? seat : -1;
+        run.shooter = mode ? seat : rival;
         run.play(card);
         run.finish();
         sums[i]![mode]! += worthOf(run, seat, scores);
