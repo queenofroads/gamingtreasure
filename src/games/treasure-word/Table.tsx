@@ -201,7 +201,7 @@ export default function Table() {
             }
           >
             The word was <strong>{wordForDay(state.day)}</strong>
-            {result === 'won' && `, on dig ${digs} of ${MAX_GUESSES}`}.{' '}
+            {result === 'won' && `, on dig ${digs} of\u00a0${MAX_GUESSES}`}.{' '}
             {old ? "Today's word is ready." : `The next one comes in ${untilMidnight(new Date())}.`}
           </End>
         ) : (

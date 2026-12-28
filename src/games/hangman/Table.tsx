@@ -136,7 +136,7 @@ function Raft({ misses, lost }: { misses: number; lost: boolean }) {
     <svg
       class="raft"
       data-misses={misses}
-      viewBox="0 0 320 240"
+      viewBox="0 -36 320 292"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
@@ -148,6 +148,7 @@ function Raft({ misses, lost }: { misses: number; lost: boolean }) {
         <use href="#raft-logs" />
       </g>
       <use href="#raft-sea-near" />
+      <use href="#raft-deep" />
       <use href="#raft-foam" />
       {lost && <use class="swimmer" href="#raft-ring" x="238" y="196" />}
     </svg>

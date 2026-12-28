@@ -193,6 +193,10 @@
 .key-more .button.gold {
   flex: 2;
 }
+.treasure-word .end {
+  grid-column: auto;
+  gap: 1.25rem;
+}
 .treasure-word .end strong {
   text-transform: uppercase;
   letter-spacing: 0.04em;

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAMES, searchGames } from '../../src/games/catalog';
 
@@ -27,8 +28,10 @@ describe('GAMES', () => {
     expect(new Set(GAMES.map((g) => g.slug)).size).toBe(12);
   });
 
-  it('marks only Solitaire as ready', () => {
-    expect(GAMES.filter((g) => g.ready).map((g) => g.slug)).toEqual(['solitaire']);
+  it('marks as ready exactly the games that have a page', () => {
+    const hasPage = (slug: string) => existsSync(new URL(`../../src/pages/${slug}.astro`, import.meta.url));
+    expect(GAMES.filter((g) => g.ready)).toEqual(GAMES.filter((g) => hasPage(g.slug)));
+    expect(GAMES.find((g) => g.slug === 'solitaire')!.ready).toBe(true);
   });
 
   it('gives every game a blurb', () => {

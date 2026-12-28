@@ -21,6 +21,8 @@ export const SCENE =
   `<g id="raft-sailor"><path d="M-13 0C-13-24-9-34 0-34S13-24 13 0Z" fill="${GOLD}"/><path d="M-10-27L-27-48M10-27L24-14" stroke="#F4CFA0" stroke-width="7" stroke-linecap="round"/>${HEAD}</g>` +
   `<g id="raft-logs">${[0, 1, 2, 3].map(log).join('')}<path d="M100 144V186M222 144V182" stroke="${SAND}" stroke-width="5"/></g>` +
   `<path id="raft-sea-near" d="${SHORELINE}V460H-200Z" fill="#175A63"/>` +
+  // Below the raft: two fish and some weed, for a tall drawing.
+  '<g id="raft-deep"><path d="M66 262C62 246 70 240 65 226M74 262C80 250 72 244 78 234M262 262C257 248 266 242 260 230" fill="none" stroke="#2B7C80" stroke-width="5" stroke-linecap="round"/><path d="M96 228C104 219 118 219 126 228C118 237 104 237 96 228ZM98 228L87 220V236Z" fill="#E8604C"/><circle cx="118" cy="226" r="1.6" fill="#0B2A31"/><path d="M212 214C205 207 193 207 186 214C193 221 205 221 212 214ZM210 214L220 207V221Z" fill="#F2B632"/><circle cx="193" cy="212" r="1.4" fill="#0B2A31"/><g fill="none" stroke="#A9DCCB" stroke-width="1.6" opacity=".7"><circle cx="138" cy="214" r="3"/><circle cx="145" cy="203" r="2"/></g></g>' +
   `<path id="raft-foam" d="${SHORELINE}" fill="none" stroke="#A9DCCB" stroke-width="3"/>` +
   // Afloat in a life ring, on the way to the shore.
   `<g id="raft-ring"><path d="M-12 4C-12-22-9-34 0-34S12-22 12 4Z" fill="${GOLD}"/><path d="M-10-26L-25-46M10-26L25-46" stroke="#F4CFA0" stroke-width="7" stroke-linecap="round"/>${HEAD}<path d="M-31 0A31 11 0 0 0 31 0" fill="none" stroke="#FFF6DF" stroke-width="12" stroke-linecap="round"/><path d="M-22 8L-14 10.5M14 10.5L22 8" stroke="${CORAL}" stroke-width="12"/><path d="M-52 19C-36 13-20 23-4 18S28 23 52 17" fill="none" stroke="#A9DCCB" stroke-width="3" stroke-linecap="round"/></g>` +

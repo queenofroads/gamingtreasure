@@ -127,6 +127,7 @@
   --key-height: clamp(3rem, 7.4svh, 4rem);
 }
 .hangman .end {
+  grid-column: auto;
   gap: 1.25rem;
 }
 .hangman .chest {
