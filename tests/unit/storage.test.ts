@@ -1,0 +1,208 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  clearGame,
+  getSetting,
+  getStats,
+  loadGame,
+  recordResult,
+  saveGame,
+  savedSlugs,
+  setSetting,
+} from '../../src/lib/storage';
+
+class MemoryStorage {
+  private items = new Map<string, string>();
+  get length() {
+    return this.items.size;
+  }
+  key(index: number): string | null {
+    return [...this.items.keys()][index] ?? null;
+  }
+  getItem(key: string): string | null {
+    return this.items.get(key) ?? null;
+  }
+  setItem(key: string, value: string): void {
+    this.items.set(key, String(value));
+  }
+  removeItem(key: string): void {
+    this.items.delete(key);
+  }
+}
+
+type Data = { score: number };
+const isData = (d: unknown): d is Data =>
+  typeof d === 'object' && d !== null && typeof (d as Data).score === 'number';
+
+let store: MemoryStorage;
+
+beforeEach(() => {
+  store = new MemoryStorage();
+  vi.stubGlobal('localStorage', store);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('saved games', () => {
+  it('round trips a game', () => {
+    expect(saveGame('solitaire', 1, { score: 7 })).toBe(true);
+    expect(loadGame('solitaire', 1, isData)).toEqual({ status: 'ok', data: { score: 7 } });
+  });
+
+  it('stores an envelope under gt:game:<slug>', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1234);
+    saveGame('solitaire', 2, { score: 7 });
+    expect(JSON.parse(store.getItem('gt:game:solitaire')!)).toEqual({
+      version: 2,
+      savedAt: 1234,
+      data: { score: 7 },
+    });
+  });
+
+  it('returns none when nothing is saved', () => {
+    expect(loadGame('solitaire', 1, isData)).toEqual({ status: 'none' });
+  });
+
+  it('clears a game', () => {
+    saveGame('solitaire', 1, { score: 7 });
+    clearGame('solitaire');
+    expect(loadGame('solitaire', 1, isData)).toEqual({ status: 'none' });
+  });
+
+  it.each([
+    ['malformed JSON', '{oops'],
+    ['a non-object', 'null'],
+    ['a wrong version', JSON.stringify({ version: 0, savedAt: 1, data: { score: 1 } })],
+    ['failed validation', JSON.stringify({ version: 1, savedAt: 1, data: { score: 'x' } })],
+  ])('discards and removes %s', (_name, raw) => {
+    store.setItem('gt:game:solitaire', raw);
+    expect(loadGame('solitaire', 1, isData)).toEqual({ status: 'discarded' });
+    expect(store.getItem('gt:game:solitaire')).toBeNull();
+  });
+
+  it('treats a throwing validator as failed validation', () => {
+    saveGame('solitaire', 1, { score: 7 });
+    const boom = (_d: unknown): _d is Data => {
+      throw new Error('boom');
+    };
+    expect(loadGame('solitaire', 1, boom)).toEqual({ status: 'discarded' });
+    expect(store.getItem('gt:game:solitaire')).toBeNull();
+  });
+});
+
+describe('savedSlugs', () => {
+  it('lists saved games newest first', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1000);
+    saveGame('a', 1, {});
+    vi.setSystemTime(3000);
+    saveGame('b', 1, {});
+    vi.setSystemTime(2000);
+    saveGame('c', 1, {});
+    expect(savedSlugs()).toEqual(['b', 'c', 'a']);
+  });
+
+  it('skips damaged entries and other keys without deleting them', () => {
+    const others: [string, string][] = [
+      ['gt:game:bad-json', '{oops'],
+      ['gt:game:null', 'null'],
+      ['gt:game:no-time', JSON.stringify({ version: 1, data: {} })],
+      ['gt:game:no-version', JSON.stringify({ savedAt: 1, data: {} })],
+      ['gt:game:no-data', JSON.stringify({ version: 1, savedAt: 1 })],
+      ['gt:stats:solitaire', JSON.stringify({ played: 1, won: 0 })],
+      ['other-site', JSON.stringify({ version: 1, savedAt: 9, data: {} })],
+    ];
+    for (const [key, value] of others) store.setItem(key, value);
+    saveGame('solitaire', 1, {});
+    expect(savedSlugs()).toEqual(['solitaire']);
+    for (const [key, value] of others) expect(store.getItem(key)).toBe(value);
+  });
+});
+
+describe('statistics', () => {
+  it('adds up results per game', () => {
+    expect(getStats('solitaire')).toEqual({ played: 0, won: 0 });
+    expect(recordResult('solitaire', true)).toEqual({ played: 1, won: 1 });
+    expect(recordResult('solitaire', false)).toEqual({ played: 2, won: 1 });
+    expect(getStats('solitaire')).toEqual({ played: 2, won: 1 });
+    expect(getStats('other')).toEqual({ played: 0, won: 0 });
+    expect(store.getItem('gt:stats:solitaire')).not.toBeNull();
+  });
+
+  it.each([
+    ['malformed JSON', '{oops'],
+    ['null', 'null'],
+    ['wrong types', JSON.stringify({ played: '3', won: 1 })],
+    ['negative numbers', JSON.stringify({ played: 3, won: -1 })],
+  ])('treats %s as zeros', (_name, raw) => {
+    store.setItem('gt:stats:solitaire', raw);
+    expect(getStats('solitaire')).toEqual({ played: 0, won: 0 });
+    expect(recordResult('solitaire', true)).toEqual({ played: 1, won: 1 });
+  });
+});
+
+describe('settings', () => {
+  it('round trips a setting under gt:setting:<key>', () => {
+    setSetting('draw', 3);
+    expect(store.getItem('gt:setting:draw')).toBe('3');
+    expect(getSetting('draw', 1)).toBe(3);
+  });
+
+  it('returns the fallback when missing or malformed', () => {
+    expect(getSetting('draw', 1)).toBe(1);
+    store.setItem('gt:setting:draw', '{oops');
+    expect(getSetting('draw', 1)).toBe(1);
+  });
+});
+
+function expectHarmless() {
+  expect(saveGame('solitaire', 1, { score: 1 })).toBe(false);
+  expect(loadGame('solitaire', 1, isData)).toEqual({ status: 'none' });
+  expect(() => clearGame('solitaire')).not.toThrow();
+  expect(savedSlugs()).toEqual([]);
+  expect(getStats('solitaire')).toEqual({ played: 0, won: 0 });
+  expect(recordResult('solitaire', true)).toEqual({ played: 1, won: 1 });
+  expect(getSetting('draw', 1)).toBe(1);
+  expect(() => setSetting('draw', 3)).not.toThrow();
+}
+
+describe('unavailable storage', () => {
+  it('copes when reading the localStorage global throws', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')!;
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError');
+      },
+    });
+    try {
+      expectHarmless();
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', original);
+    }
+  });
+
+  it('copes when localStorage is undefined', () => {
+    vi.stubGlobal('localStorage', undefined);
+    expectHarmless();
+  });
+
+  it('copes when the quota is full', () => {
+    store.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    expect(saveGame('solitaire', 1, { score: 1 })).toBe(false);
+    expect(recordResult('solitaire', false)).toEqual({ played: 1, won: 0 });
+    expect(() => setSetting('draw', 3)).not.toThrow();
+  });
+
+  it('returns false for data that cannot be serialised', () => {
+    const loop: { self?: unknown } = {};
+    loop.self = loop;
+    expect(saveGame('solitaire', 1, loop)).toBe(false);
+    expect(() => setSetting('loop', loop)).not.toThrow();
+  });
+});
