@@ -9,6 +9,7 @@ import {
   recordResult,
   saveGame,
   setSetting,
+  watchSave,
 } from '../../lib/storage';
 import { beginDrag, type Drag, type Offset } from './drag';
 import {
@@ -155,7 +156,9 @@ export default function Table() {
       else if (live.current?.selection) show({ selection: null });
     };
     document.addEventListener('keydown', onKey);
+    const unwatch = watchSave(SLUG, pickUp);
     return () => {
+      unwatch();
       resized.disconnect();
       document.removeEventListener('keydown', onKey);
       drag.current?.cancel();
@@ -178,6 +181,29 @@ export default function Table() {
       focusNext.current = null;
     }
   }, [view]);
+
+  /** Another page has saved, finished or dropped this game, so what is on the table is out of date. */
+  function pickUp() {
+    const saved = loadGame(SLUG, solitaire.version, isSolitaireState);
+    const newer = saved.status === 'ok' && solitaire.result(saved.data) === 'playing' ? saved.data : null;
+    const { state, stats } = live.current!;
+    // A finished game or an untouched deal is not in anyone's way.
+    if (!newer && (stats || state.moves === 0)) return;
+
+    drag.current?.cancel();
+    clearTimeout(timer.current);
+    focusNext.current = null;
+    lastTap.current = { id: '', at: 0 };
+    motion.current = newer ? { still: true } : { deal: true };
+    forgetSeed();
+    live.current = newer
+      ? { ...fresh(0), state: newer }
+      : { ...fresh(anySeed()), discarded: saved.status === 'discarded' };
+    setView(live.current);
+    // It asks about the game that has just gone.
+    setDialog((open) => (open?.kind === 'new' ? null : open));
+    say(newer ? 'Your latest game is on the table.' : 'That game has ended. New game dealt.');
+  }
 
   /** No input reaches the game while cards are dragged, while it finishes, or after the win. */
   const locked = () =>

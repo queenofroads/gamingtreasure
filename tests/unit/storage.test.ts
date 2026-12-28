@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  clearGame,
-  getSetting,
-  getStats,
-  loadGame,
-  recordResult,
-  saveGame,
-  savedSlugs,
-  setSetting,
-} from '../../src/lib/storage';
+
+type Storage = typeof import('../../src/lib/storage');
+let clearGame: Storage['clearGame'];
+let getSetting: Storage['getSetting'];
+let getStats: Storage['getStats'];
+let loadGame: Storage['loadGame'];
+let recordResult: Storage['recordResult'];
+let saveGame: Storage['saveGame'];
+let savedSlugs: Storage['savedSlugs'];
+let setSetting: Storage['setSetting'];
 
 class MemoryStorage {
   private items = new Map<string, string>();
@@ -35,9 +35,13 @@ const isData = (d: unknown): d is Data =>
 
 let store: MemoryStorage;
 
-beforeEach(() => {
+beforeEach(async () => {
   store = new MemoryStorage();
   vi.stubGlobal('localStorage', store);
+  // A fresh copy for each test, as for each page: it keeps in memory what could not be stored.
+  vi.resetModules();
+  ({ clearGame, getSetting, getStats, loadGame, recordResult, saveGame, savedSlugs, setSetting } =
+    await import('../../src/lib/storage'));
 });
 
 afterEach(() => {
@@ -166,7 +170,10 @@ function expectHarmless() {
   expect(getStats('solitaire')).toEqual({ played: 0, won: 0 });
   expect(recordResult('solitaire', true)).toEqual({ played: 1, won: 1 });
   expect(getSetting('draw', 1)).toBe(1);
-  expect(() => setSetting('draw', 3)).not.toThrow();
+  expect(recordResult('solitaire', false)).toEqual({ played: 2, won: 1 });
+  expect(getStats('solitaire')).toEqual({ played: 2, won: 1 });
+  setSetting('draw', 3);
+  expect(getSetting('draw', 1)).toBe(3);
 }
 
 describe('unavailable storage', () => {
@@ -196,7 +203,28 @@ describe('unavailable storage', () => {
     };
     expect(saveGame('solitaire', 1, { score: 1 })).toBe(false);
     expect(recordResult('solitaire', false)).toEqual({ played: 1, won: 0 });
-    expect(() => setSetting('draw', 3)).not.toThrow();
+  });
+
+  it('goes by what could not be stored, not by what is still there, until storing works again', () => {
+    setSetting('draw', 1);
+    recordResult('solitaire', true);
+    const setItem = store.setItem;
+    store.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    setSetting('draw', 3);
+    expect(getSetting('draw', 1)).toBe(3);
+    recordResult('solitaire', true);
+    expect(getStats('solitaire')).toEqual({ played: 2, won: 2 });
+
+    store.setItem = setItem;
+    recordResult('solitaire', false);
+    expect(JSON.parse(store.getItem('gt:stats:solitaire')!)).toEqual({ played: 3, won: 2 });
+    setSetting('draw', 1);
+    expect(getSetting('draw', 3)).toBe(1);
+    // Nothing is held back any more, so a change made in another tab counts.
+    store.setItem('gt:setting:draw', '3');
+    expect(getSetting('draw', 1)).toBe(3);
   });
 
   it('returns false for data that cannot be serialised', () => {

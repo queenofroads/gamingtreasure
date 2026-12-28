@@ -67,7 +67,7 @@ Solitaire is the example to follow.
    games, like `isSolitaireState`, so a damaged save cannot break the page.
 2. **Rule tests:** add `tests/unit/<slug>.test.ts`.
 3. **Table:** write `src/games/<slug>/Table.tsx`, what the player sees and taps. Save with
-   `src/lib/storage.ts`.
+   `src/lib/storage.ts`, and use its `watchSave` so that an old tab never overwrites newer progress.
 4. **Page:** add `src/pages/<slug>.astro` with the table, how to play and a few common questions.
 5. **Homepage:** set `ready: true` for the game in `src/games/catalog.ts`. A game that is not one of the
    first 12 also needs its own entry there and a drawing in `src/art/games.ts`.

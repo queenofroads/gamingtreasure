@@ -12,14 +12,20 @@ const gameKey = (slug: string) => `${GAME_PREFIX}${slug}`;
 const statsKey = (slug: string) => `gt:stats:${slug}`;
 const settingKey = (key: string) => `gt:setting:${key}`;
 
-/** The stored text, or null when there is none or storage cannot be read. */
-function read(key: string): string | null {
+/** Settings and statistics that could not be stored, as text. They last until the page is left. */
+const unstored = new Map<string, string>();
+/** The text of each saved game as this page last read or wrote it, null for none. */
+const lastSeen = new Map<string, string | null>();
+
+/** The stored text, null when there is none, or undefined when storage cannot be read. */
+function look(key: string): string | null | undefined {
   try {
     return localStorage.getItem(key);
   } catch {
-    return null;
+    return undefined;
   }
 }
+const read = (key: string): string | null => look(key) ?? null;
 
 /** False when the value could not be stored. */
 function write(key: string, value: unknown): boolean {
@@ -30,6 +36,21 @@ function write(key: string, value: unknown): boolean {
     return false;
   }
 }
+
+/** Stores a setting or statistic, or keeps it in memory when that fails. */
+function keep(key: string, value: unknown): void {
+  if (write(key, value)) {
+    unstored.delete(key);
+    return;
+  }
+  try {
+    unstored.set(key, JSON.stringify(value));
+  } catch {
+    // It cannot be written as text, so it cannot be kept either.
+  }
+}
+/** What could not be stored is newer than what is. */
+const recall = (key: string): string | null => unstored.get(key) ?? read(key);
 
 function remove(key: string): void {
   try {
@@ -53,7 +74,45 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export function saveGame<T>(slug: string, version: number, data: T): boolean {
-  return write(gameKey(slug), { version, savedAt: Date.now(), data });
+  const saved = write(gameKey(slug), { version, savedAt: Date.now(), data });
+  if (saved) noteSave(slug);
+  return saved;
+}
+
+function noteSave(slug: string): void {
+  const text = look(gameKey(slug));
+  if (text !== undefined) lastSeen.set(slug, text);
+}
+
+/**
+ * Tells a game on screen that its save was changed by another page: a second tab, or a later
+ * page that the visitor has left with the Back button. Every game needs this, or its next move
+ * would overwrite the newer progress.
+ *
+ * `onChange` runs only when the save differs from what this page last loaded, saved or cleared,
+ * so never for its own writes, nor when storage is blocked or full. Call loadGame in it: 'none'
+ * means that the game was finished, dropped or taken back to its first deal elsewhere.
+ *
+ * Start watching once the first game is on the table. Returns a function that stops.
+ */
+export function watchSave(slug: string, onChange: () => void): () => void {
+  noteSave(slug);
+  const check = () => {
+    const text = look(gameKey(slug));
+    if (text === undefined || text === (lastSeen.get(slug) ?? null)) return;
+    lastSeen.set(slug, text);
+    onChange();
+  };
+  const onPageShow = (event: PageTransitionEvent) => event.persisted && check();
+  const onVisible = () => document.visibilityState === 'visible' && check();
+  window.addEventListener('pageshow', onPageShow);
+  window.addEventListener('storage', check);
+  document.addEventListener('visibilitychange', onVisible);
+  return () => {
+    window.removeEventListener('pageshow', onPageShow);
+    window.removeEventListener('storage', check);
+    document.removeEventListener('visibilitychange', onVisible);
+  };
 }
 
 export function loadGame<T>(
@@ -61,6 +120,7 @@ export function loadGame<T>(
   version: number,
   isValid: (d: unknown) => d is T,
 ): LoadResult<T> {
+  noteSave(slug);
   const text = read(gameKey(slug));
   if (text === null) return { status: 'none' };
 
@@ -72,12 +132,13 @@ export function loadGame<T>(
   } catch {
     // A validator that throws counts as failed validation.
   }
-  remove(gameKey(slug));
+  clearGame(slug);
   return { status: 'discarded' };
 }
 
 export function clearGame(slug: string): void {
   remove(gameKey(slug));
+  noteSave(slug);
 }
 
 /** Slugs with a saved game, newest first. Damaged entries are skipped, not removed. */
@@ -108,7 +169,7 @@ function isCount(value: unknown): value is number {
 }
 
 export function getStats(slug: string): Stats {
-  const stats = parse(read(statsKey(slug)) ?? '');
+  const stats = parse(recall(statsKey(slug)) ?? '');
   if (isObject(stats) && isCount(stats.played) && isCount(stats.won)) {
     return { played: stats.played, won: stats.won };
   }
@@ -118,17 +179,17 @@ export function getStats(slug: string): Stats {
 export function recordResult(slug: string, won: boolean): Stats {
   const before = getStats(slug);
   const after = { played: before.played + 1, won: before.won + (won ? 1 : 0) };
-  write(statsKey(slug), after);
+  keep(statsKey(slug), after);
   return after;
 }
 
 export function getSetting<T>(key: string, fallback: T): T {
-  const text = read(settingKey(key));
+  const text = recall(settingKey(key));
   if (text === null) return fallback;
   const value = parse(text);
   return value === undefined ? fallback : (value as T);
 }
 
 export function setSetting<T>(key: string, value: T): void {
-  write(settingKey(key), value);
+  keep(settingKey(key), value);
 }

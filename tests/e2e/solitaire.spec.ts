@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { SolitaireState } from '../../src/games/solitaire/engine';
 import { card, nearlyWon, seedSave, seedState, tallColumn } from './boards';
 
 /**
@@ -539,6 +540,162 @@ test('the game plays when storage is blocked', async ({ page }) => {
   await stock(page).click();
   await expect(stock(page)).toHaveAccessibleName(/23 cards/);
   expect(errors).toEqual([]);
+});
+
+const blockStorage = (page: Page) =>
+  page.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    }),
+  );
+/** Reading still works. */
+const fillStorage = (page: Page) =>
+  page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+
+for (const [kind, spoil] of [['blocked', blockStorage], ['full', fillStorage]] as const) {
+  test(`with storage ${kind}, draw three can be chosen and a game outlives a visit to another tab`, async ({ page }) => {
+    await spoil(page);
+    await open(page);
+    await button(page, 'Settings').click();
+    await page.getByRole('radio', { name: /three/i }).check();
+    await button(page, 'Done').click();
+    await button(page, 'New game').click();
+    await expect(stock(page)).toHaveAccessibleName(/Draw three/);
+    await stock(page).click();
+    await comeBack(page);
+    await expect(stock(page)).toHaveAccessibleName(/21 cards/);
+    await expect(button(page, 'Undo')).toBeEnabled();
+  });
+}
+
+/** What the browser says when the visitor returns to this tab, or to this page with Back. */
+const comeBack = (page: Page) =>
+  page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+const envelope = (data: SolitaireState) => JSON.stringify({ version: 1, savedAt: 5, data });
+/** Another page saved this. A page is not told of its own writes, so it has yet to find out. */
+const saveElsewhere = (page: Page, data: SolitaireState | null) =>
+  page.evaluate(
+    ([key, text]) => (text ? localStorage.setItem(key!, text) : localStorage.removeItem(key!)),
+    [SAVE, data && envelope(data)] as const,
+  );
+
+for (const [how, name] of [['pageshow', 'the Back button'], ['visibilitychange', 'a return to the tab']] as const) {
+  test(`${name} brings up newer progress instead of the old game`, async ({ page }) => {
+    await open(page);
+    await stock(page).click();
+    await cardIn(page, 'C6').click();
+    await button(page, 'New game').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await saveElsewhere(page, tallColumn());
+    await page.evaluate((type) => {
+      if (type === 'pageshow') window.dispatchEvent(new PageTransitionEvent(type, { persisted: true }));
+      else document.dispatchEvent(new Event(type));
+    }, how);
+    await expect(pile(page, 'tableau-6').locator('[data-card]')).toHaveCount(19);
+    // The question was about the old game.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(button(page, 'Undo')).toBeDisabled();
+    await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0);
+    await stock(page).click();
+    expect((await stored(page, SAVE)).data.moves).toBe(41);
+  });
+}
+
+test('coming back with nothing new leaves the game, its Undo and its selection alone', async ({ page }) => {
+  await open(page);
+  await stock(page).click();
+  await cardIn(page, 'C6').click();
+  await settled(page);
+  const before = await layout(page);
+  await comeBack(page);
+  expect(await layout(page)).toEqual(before);
+  await expect(button(page, 'Undo')).toBeEnabled();
+  await expect(cardIn(page, 'C6').getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('coming back keeps a seeded deal and a won game on the table', async ({ page }) => {
+  await seedState(page, nearlyWon());
+  await open(page);
+  const before = await layout(page);
+  await comeBack(page);
+  expect(await layout(page)).toEqual(before);
+
+  await page.goto('/solitaire');
+  await button(page, 'Finish').click();
+  const heading = page.getByRole('heading', { name: 'You found the treasure!' });
+  await expect(heading).toBeVisible();
+  await comeBack(page);
+  await expect(heading).toBeVisible();
+});
+
+test('newer progress drops a drag in the hand', async ({ page }) => {
+  await open(page);
+  await drag(page, cardIn(page, 'C6'), cardIn(page, 'H7'), false);
+  await saveElsewhere(page, tallColumn());
+  await comeBack(page);
+  await expect(page.locator('[data-dragging]')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(pile(page, 'tableau-6').locator('[data-card]')).toHaveCount(19);
+  expect((await stored(page, SAVE)).data.moves).toBe(40);
+  await stock(page).click();
+  await expect(stock(page)).toHaveAccessibleName(/32 cards/);
+});
+
+test('newer progress stops a running Finish', async ({ page }) => {
+  await seedState(page, nearlyWon());
+  await page.goto('/solitaire');
+  await button(page, 'Finish').waitFor();
+  await page.evaluate(
+    ([key, text]) => {
+      [...document.querySelectorAll('button')].find((b) => b.textContent === 'Finish')!.click();
+      localStorage.setItem(key!, text!);
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    },
+    [SAVE, envelope(tallColumn())],
+  );
+  await page.waitForTimeout(600);
+  expect((await stored(page, SAVE)).data).toEqual(tallColumn());
+  expect(await stored(page, STATS)).toBeNull();
+  await stock(page).click();
+  await expect(stock(page)).toHaveAccessibleName(/32 cards/);
+});
+
+test('two tabs play one game: each picks up what the other saved', async ({ page, context }) => {
+  await open(page);
+  await stock(page).click();
+  const other = await context.newPage();
+  await open(other, '/solitaire');
+  for (let i = 0; i < 3; i++) await stock(other).click();
+  await expect(stock(page)).toHaveAccessibleName(/20 cards/);
+  await expect(button(page, 'Undo')).toBeDisabled();
+  await stock(page).click();
+  await expect(stock(other)).toHaveAccessibleName(/19 cards/);
+  expect((await stored(page, SAVE)).data.moves).toBe(5);
+});
+
+test('a game open in two tabs is counted once when it is won', async ({ page, context }) => {
+  await seedState(page, nearlyWon());
+  await page.goto('/solitaire');
+  await button(page, 'Finish').waitFor();
+  const other = await context.newPage();
+  await other.goto('/solitaire');
+  await button(other, 'Finish').click();
+  await expect(other.getByRole('heading', { name: 'You found the treasure!' })).toBeVisible();
+  // The game is over, so this tab gets a new one.
+  await expect(stock(page)).toHaveAccessibleName(/24 cards/);
+  await expect(button(page, 'Finish')).toHaveCount(0);
+  expect(await stored(page, STATS)).toEqual({ played: 1, won: 1 });
+  expect(await stored(page, SAVE)).toBeNull();
+  await expect(other.getByRole('heading', { name: 'You found the treasure!' })).toBeVisible();
 });
 
 test('the table fits the screen without scrolling', async ({ page, isMobile }) => {
