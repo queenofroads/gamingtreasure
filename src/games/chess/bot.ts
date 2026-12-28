@@ -24,7 +24,7 @@ const LEVELS: Record<BotLevel, Effort> = {
 };
 
 /** Now and then easy moves without looking at the answer at all. */
-const SLIP_CHANCE = 0.4;
+const SLIP_CHANCE = 0.7;
 const SLIP: Effort = { depth: 1, positions: 100, spread: 120, settle: false };
 
 const WORTH = [0, 100, 320, 330, 500, 900, 0];

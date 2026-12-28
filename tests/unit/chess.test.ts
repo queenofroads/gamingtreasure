@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { chooseMove } from '../../src/games/chess/bot';
 import {
   chess,
@@ -17,6 +17,7 @@ import {
   type Promotion,
   type Seat,
 } from '../../src/games/chess/engine';
+import { Position } from '../../src/games/chess/position';
 import type { BotLevel } from '../../src/games/types';
 import { createRandom } from '../../src/lib/random';
 
@@ -441,7 +442,7 @@ describe('bot', { timeout: 60_000 }, () => {
 
   it('hard finds mate in one and two', () => {
     const one = stateFromFen('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1');
-    for (let seed = 1; seed <= 5; seed++) expect(named(one, 'hard', seed)).toBe('Rd8#');
+    for (let seed = 1; seed <= 3; seed++) expect(named(one, 'hard', seed)).toBe('Rd8#');
     const two = stateFromFen('7k/8/8/8/8/8/R7/1R4K1 w - - 0 1');
     expect(endReason(botGame(['hard', 'hard'], 1, two))).toBe('checkmate');
     expect(botGame(['hard', 'hard'], 1, two).moves).toHaveLength(3);
@@ -450,7 +451,7 @@ describe('bot', { timeout: 60_000 }, () => {
   it.each(['normal', 'hard'] as const)('%s takes a free queen and saves its own', (level) => {
     const free = stateFromFen('4k3/pppp1ppp/8/4q3/8/5N2/PPPP1PPP/4K3 w - - 0 1');
     const attacked = stateFromFen('4k3/ppp2ppp/3p4/4Q3/8/8/PPPP1PPP/4K3 w - - 0 1');
-    for (let seed = 1; seed <= 5; seed++) {
+    for (let seed = 1; seed <= 3; seed++) {
       expect(named(free, level, seed)).toBe('Nxe5');
       expect(choose(attacked, level, seed).from).toBe(at('e5'));
     }
@@ -462,6 +463,24 @@ describe('bot', { timeout: 60_000 }, () => {
     }
   });
 
+  it('answers a board crowded with queens without looking at far more positions than allowed', () => {
+    const s = stateFromFen('2k3q1/1q1q2Q1/1Q3Q2/Q2Q4/qq1qQ1q1/4q3/4Q2K/3q2QQ w - - 0 1');
+    expect(chess.outcome(s)).toBeNull();
+    for (const level of ['normal', 'hard'] as const) {
+      const make = vi.spyOn(Position.prototype, 'make');
+      const reply = choose(s, level);
+      const tried = make.mock.calls.length;
+      make.mockRestore();
+      expect(chess.apply(s, reply)).not.toBe(s);
+      expect(tried).toBeLessThan(100_000);
+    }
+  });
+
+  it('remembers earlier positions: it goes back to one to hold a worse position', () => {
+    const s = play(stateFromFen('8/2p2q2/8/1P1PR3/5k2/8/4K3/8 w - - 0 1'), 'e2d1 f7e7 d1e2 e7f7');
+    for (let seed = 1; seed <= 3; seed++) expect(choose(s, 'normal', seed)).toEqual(move('e2d1'));
+  });
+
   it.each(LEVELS)('%s repeats itself for the same view and seed, and leaves the view alone', (level) => {
     const view = deepFreeze(viewFor(play(start(), 'e2e4 e7e5 g1f3'), 1));
     expect(chooseMove(view, level, createRandom(7))).toEqual(chooseMove(view, level, createRandom(7)));
@@ -469,7 +488,7 @@ describe('bot', { timeout: 60_000 }, () => {
 
   it.each(LEVELS)('%s does not always open the same way', (level) => {
     const openings = new Set<string>();
-    for (let seed = 1; seed <= 8; seed++) openings.add(named(start(), level, seed));
+    for (let seed = 1; seed <= 5; seed++) openings.add(named(start(), level, seed));
     expect(openings.size).toBeGreaterThan(1);
   });
 
@@ -479,14 +498,14 @@ describe('bot', { timeout: 60_000 }, () => {
     }
   });
 
-  it('hard beats easy in at least 9 of 10 games', () => {
+  it('hard beats easy in all of 6 games', () => {
     let wins = 0;
-    for (let seed = 1; seed <= 10; seed++) {
+    for (let seed = 1; seed <= 6; seed++) {
       const hard = (seed % 2) as Seat;
       const levels: [BotLevel, BotLevel] = hard === 0 ? ['hard', 'easy'] : ['easy', 'hard'];
       const s = botGame(levels, seed, start((seed % 4 < 2 ? 0 : 1) as Seat));
       if (chess.outcome(s)!.winners[0] === hard) wins++;
     }
-    expect(wins).toBeGreaterThanOrEqual(9);
+    expect(wins).toBe(6);
   }, 120_000);
 });

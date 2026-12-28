@@ -72,7 +72,9 @@ export function search<M>(board: SearchBoard<M>, effort: Effort, random: () => n
 
   function settle(alpha: number, beta: number, ply: number, steps: number): number {
     if (++seen > limit) throw new OutOfPositions();
-    const captures = effort.settle && steps > 0 ? board.captures() : [];
+    // Only the first step gets here past the allowance: it may not give up, so it stops looking.
+    const canFollow = effort.settle && steps > 0 && seen <= effort.positions;
+    const captures = canFollow ? board.captures() : [];
     let best = LOST + ply;
     if (!captures.length || !board.mustCapture) {
       best = board.score();
@@ -164,7 +166,7 @@ export function search<M>(board: SearchBoard<M>, effort: Effort, random: () => n
       .sort((a, b) => b.score - a.score);
   };
 
-  // The first step has no limit, so there is always an answer.
+  // The first step is never cut off, so there is always an answer.
   choices = scored(1);
   limit = effort.positions;
   try {

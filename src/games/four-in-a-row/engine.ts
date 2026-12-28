@@ -85,7 +85,9 @@ function legalMoves(s: FourState): FourMove[] {
 function apply(s: FourState, m: FourMove): FourState {
   const cell = landingCell(s, m.column);
   if (cell === null || outcome(s)) return s;
-  return { ...s, board: s.board.with(cell, turn(s)), moves: [...s.moves, m.column] };
+  const board = [...s.board];
+  board[cell] = turn(s);
+  return { ...s, board, moves: [...s.moves, m.column] };
 }
 
 export const fourInARow: TurnEngine<FourState, FourMove> = {
