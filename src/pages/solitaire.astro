@@ -1,9 +1,9 @@
 ---
-import { CHEST_BODY, CHEST_DEFS, CHEST_INSIDE, CHEST_LID, CHEST_TREASURE } from '../art/chest';
-import { DECK } from '../art/deck';
 import { card, cardBack } from '../art/shapes';
 import Table from '../games/solitaire/Table';
 import Base from '../layouts/Base.astro';
+import TableArt from '../table/TableArt.astro';
+import '../table/guide.css';
 
 const frame =
   '<rect x="-48.5" y="-68.5" width="97" height="137" rx="8" fill="#06222A" fill-opacity=".22" stroke="#8CC7B5" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="9 7"/>';
@@ -24,11 +24,6 @@ const MARKS =
     '<g fill="none" stroke="#F6E7C8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M21-14A25 25 0 1 0 25 5"/><path d="M24-31V-13H6"/></g>',
   );
 
-const CHEST =
-  '<ellipse id="chest-glow" cx="170" cy="90" rx="330" ry="270" fill="url(#g-glow)" opacity=".7"/>' +
-  `<g id="chest-lid">${CHEST_LID}</g><g id="chest-inside">${CHEST_INSIDE}</g>` +
-  `<g id="chest-treasure">${CHEST_TREASURE}</g><g id="chest-body">${CHEST_BODY}</g>`;
-
 const at = (x: number) => ({ x, y: 76 });
 const drawOne = cardBack(at(56)) + card(at(176), '7', 'heart');
 const drawThree =
@@ -39,9 +34,7 @@ const drawThree =
   title="Solitaire: play Klondike free | Gaming Treasure"
   description="Play Klondike Solitaire free in your browser. Draw one card or three, undo any move as you play, and come back later to a saved game. No ads and no sign-up."
 >
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <defs set:html={CHEST_DEFS + DECK + MARKS + CHEST} />
-  </svg>
+  <TableArt cards more={MARKS} />
   <noscript><p class="no-script">Solitaire needs JavaScript. Turn it on in your browser to play.</p></noscript>
   <Table client:load />
 
@@ -106,39 +99,6 @@ const drawThree =
 </Base>
 
 <style>
-  .no-script {
-    margin: 0;
-    padding: 5.5rem var(--gutter) 0;
-  }
-  .guide {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 3rem clamp(2rem, 6vw, 5rem);
-    max-width: 66rem;
-    margin-inline: auto;
-    padding: 3.5rem var(--gutter) 4.5rem;
-  }
-  .guide h2 {
-    scroll-margin-top: 1.5rem;
-  }
-  h3 {
-    margin: 1.6rem 0 0.3rem;
-    font: 700 1.125rem/1.4 var(--body);
-  }
-  .guide p {
-    max-width: 38rem;
-    margin: 0 0 0.8rem;
-  }
-  .how ul {
-    display: grid;
-    gap: 0.6rem;
-    max-width: 38rem;
-    margin: 0;
-    padding-left: 1.2rem;
-  }
-  .how li::marker {
-    color: var(--gold);
-  }
   .draws div {
     display: grid;
     grid-template-columns: 8.5rem 1fr;
@@ -151,30 +111,6 @@ const drawThree =
   }
   .draws svg {
     width: 100%;
-  }
-  .questions {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: clamp(1.5rem, 4vw, 3rem);
-  }
-  .questions h2 {
-    grid-column: 1 / -1;
-  }
-  .questions h3 {
-    margin-top: 0;
-  }
-  @media (max-width: 52rem) {
-    .guide {
-      grid-template-columns: minmax(0, 1fr);
-      padding-block: 2.25rem 3rem;
-    }
-    .questions {
-      display: block;
-    }
-    .questions div {
-      margin-bottom: 1.4rem;
-    }
   }
   @media (max-width: 40rem) {
     .draws div {

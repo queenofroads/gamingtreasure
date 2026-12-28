@@ -11,7 +11,7 @@ export type LoadResult<T> =
   /** From a newer version of the site than this page, so it was left alone. */
   | { status: 'newer' };
 
-type Stats = { played: number; won: number };
+export type Stats = { played: number; won: number };
 
 const GAME_PREFIX = 'gt:game:';
 const gameKey = (slug: string) => `${GAME_PREFIX}${slug}`;

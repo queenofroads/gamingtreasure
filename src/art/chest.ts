@@ -14,6 +14,16 @@ export const CHEST_LID = `
 <path d="M148 82C128 44 126 0 136-42M232 88C226 48 224 4 220-42" fill="none" stroke="#C98412" stroke-width="9" opacity=".75"/>
 <path d="M86 78C62 50 56 4 72-34C130-52 230-46 288-28C300 10 304 50 300 92" fill="none" stroke="url(#g-gold)" stroke-width="11" stroke-linejoin="round"/>`;
 
+/** The lid when it is down, seen from the front. Drawn before the body, whose rim covers its edge. */
+export const CHEST_SHUT = `
+<path d="M220 134C212 84 232 40 262 38C292 38 308 60 300 92Z" fill="#8E2C22"/>
+<path d="M0 112C-6 62 10 20 44 14L262 38C232 40 212 84 220 134Z" fill="url(#m-front)"/>
+<path d="M1 84L215 104M12 46L225 70" stroke="#8E2C22" stroke-width="3" fill="none"/>
+<path d="M36 116C30 68 44 26 76 18L98 20C66 28 52 70 58 118ZM160 128C154 82 170 40 200 31L222 34C192 42 177 84 183 130Z" fill="url(#g-gold)"/>
+<path d="M220 134C212 84 232 40 262 38C292 38 308 60 300 92" fill="none" stroke="url(#g-gold)" stroke-width="10" stroke-linejoin="round"/>
+<path d="M0 112C-6 62 10 20 44 14L262 38" fill="none" stroke="#C98412" stroke-width="6" stroke-linejoin="round"/>
+<g fill="#8A5706"><circle cx="46" cy="92" r="4"/><circle cx="62" cy="42" r="4"/><circle cx="170" cy="105" r="4"/><circle cx="186" cy="56" r="4"/></g>`;
+
 export const CHEST_INSIDE = `
 <path d="M0 112L86 76L300 92L220 134Z" fill="#6B2A12"/>
 <ellipse cx="156" cy="92" rx="190" ry="120" fill="url(#g-glow)" opacity=".8"/>`;
