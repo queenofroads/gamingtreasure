@@ -49,10 +49,12 @@ To see the same Solitaire deal every time, add a number to the address: `/solita
 | `src/layouts/` | The frame round every page: header, footer, fonts |
 | `src/components/` | Shared parts, such as playing cards, dialogs and the game search |
 | `src/games/` | `catalog.ts`, the list of games, and a folder for each game that is built |
+| `src/table/` | What every game's table shares: saving and Undo, the bar, the end panel, bots, dragging |
 | `src/art/` | The drawings, made as SVG when the site is built |
 | `src/lib/` | Saving on the device, and shuffling |
 | `src/styles/` | Colours, type and buttons used everywhere |
 | `tests/unit/`, `tests/e2e/` | Rule tests, and browser tests |
+| `tests/harness/` | A tiny game that only the browser tests open, to try the shared table parts. Never part of the site |
 | `docs/` | The design and the plan |
 
 It is made with Astro, Preact and TypeScript. The fonts are Caprasimo for headings and Atkinson
@@ -66,12 +68,18 @@ Solitaire is the example to follow.
    says which moves are legal and what they do, with nothing about the screen. Include a check for saved
    games, like `isSolitaireState`, so a damaged save cannot break the page.
 2. **Rule tests:** add `tests/unit/<slug>.test.ts`.
-3. **Table:** write `src/games/<slug>/Table.tsx`, what the player sees and taps. Save with
-   `src/lib/storage.ts`, and use its `watchSave` so that an old tab never overwrites newer progress.
-4. **Page:** add `src/pages/<slug>.astro` with the table, how to play and a few common questions.
-5. **Homepage:** set `ready: true` for the game in `src/games/catalog.ts`. A game that is not one of the
+3. **Table:** write `src/games/<slug>/Table.tsx`, what the player sees and taps, from the parts in
+   `src/table/`. `useGame` keeps the position, saves it, takes moves back and counts results. `Frame`
+   draws the bar round your board, `End` the end of a game, and `Choice` a setting.
+4. **Bots, if any:** write `src/games/<slug>/bot.ts`, and a `bot.worker.ts` that passes it to `serveBot`
+   from `src/table/botLine.ts`. In the table, `useBots` plays the bots' turns and `Seats` shows who is
+   playing.
+5. **Page:** add `src/pages/<slug>.astro` with the table, `<TableArt />` for its drawings (`<TableArt cards />`
+   for a card game), how to play under a heading with the id `rules`, and a few common questions.
+   `src/table/guide.css` styles the text.
+6. **Homepage:** set `ready: true` for the game in `src/games/catalog.ts`. A game that is not one of the
    first 12 also needs its own entry there and a drawing in `src/art/games.ts`.
-6. **Browser tests:** add `tests/e2e/<slug>.spec.ts`, and add the game to the accessibility and motion
+7. **Browser tests:** add `tests/e2e/<slug>.spec.ts`, and add the game to the accessibility and motion
    checks in `tests/e2e/quality.spec.ts`.
 
 If you change what a saved game looks like, raise the engine's `version`. Older saves are then dropped
