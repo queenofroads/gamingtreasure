@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANSWERS } from '../../src/games/treasure-word/answers';
 import {
+  dateOfDay,
   dayNumber,
   isTreasureWordState,
   markGuess,
@@ -212,21 +213,36 @@ describe('play', () => {
 describe('shareText', () => {
   const s = play(deal(), wrong[0]!, answer);
 
-  it('shows the day, the score and one row of symbols per guess', () => {
+  it('shows the date, the outcome and one row of marks per guess', () => {
     const lines = shareText(s, 1).split('\n');
-    expect(lines[0]).toBe('Treasure Word 1: 2/7');
-    expect(lines).toHaveLength(3);
-    expect([...lines[2]!]).toEqual(new Array(6).fill('\u{1FA99}'));
-    expect([...lines[1]!]).toHaveLength(6);
+    expect(lines.slice(0, 2)).toEqual(['Treasure Word, 1 January 2027', 'Found on dig 2 of 7']);
+    expect(lines).toHaveLength(4);
+    expect(lines[3]).toBe('\u25CF \u25CF \u25CF \u25CF \u25CF \u25CF');
+    expect(lines[2]!.split(' ')).toHaveLength(6);
   });
 
-  it('shows X for a loss', () => {
-    expect(shareText(play(deal(), ...wrong), 1).split('\n')[0]).toBe('Treasure Word 1: X/7');
+  it('says when the word was not found', () => {
+    expect(shareText(play(deal(), ...wrong), 1).split('\n')[1]).toBe('Still buried after 7 digs');
   });
 
   it('never reveals letters', () => {
-    const rows = shareText(play(deal(), ...wrong), 1).split('\n').slice(1).join('');
+    const rows = shareText(play(deal(), ...wrong), 1).split('\n').slice(2).join('');
     expect(rows).not.toMatch(/[a-z0-9]/i);
+  });
+
+  it('uses no emoji, which some devices cannot draw', () => {
+    expect(shareText(play(deal(), ...wrong), 1)).not.toMatch(/\p{Emoji_Presentation}/u);
+    expect(shareText(s, 1)).not.toMatch(/\p{Emoji_Presentation}/u);
+  });
+});
+
+describe('dateOfDay', () => {
+  it('names the date that has the number, before and after the first', () => {
+    for (const date of [new Date(2026, 11, 28), new Date(2027, 0, 1), new Date(2028, 1, 29)]) {
+      expect(dateOfDay(dayNumber(date))).toBe(
+        date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+      );
+    }
   });
 });
 

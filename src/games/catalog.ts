@@ -98,7 +98,7 @@ export const GAMES: GameInfo[] = [
     players: '1 player',
     aliases: [],
     blurb: 'Guess the word before the raft sinks.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'treasure-word',
@@ -107,7 +107,7 @@ export const GAMES: GameInfo[] = [
     players: '1 player',
     aliases: ['daily word', 'word of the day'],
     blurb: 'One six-letter word a day, in seven tries.',
-    ready: false,
+    ready: true,
   },
 ];
 

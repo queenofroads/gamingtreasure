@@ -81,14 +81,30 @@ export function treasureWord(allowed: readonly string[]): Engine<TreasureWordSta
   };
 }
 
-const SYMBOLS: Record<Mark, string> = { coin: '\u{1FA99}', compass: '\u{1F9ED}', none: '\u{1F30A}' };
+/** Plain characters: a coin, a compass star and an empty spot. */
+const SYMBOLS: Record<Mark, string> = { coin: '\u25CF', compass: '\u2726', none: '\u00B7' };
 
-/** A result to share: the day, the score and the marks, with no letters. */
+/** The calendar date of a puzzle, such as "3 January 2027". */
+export function dateOfDay(day: number, options: Intl.DateTimeFormatOptions = {}): string {
+  return new Date(Date.UTC(2027, 0, day)).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    ...options,
+    timeZone: 'UTC',
+  });
+}
+
+/** A result to share: the date, how it went and the marks, with no letters. */
 export function shareText(s: TreasureWordState, day: number): string {
-  const outcome = result(s);
-  const score = outcome === 'won' ? s.guesses.length : outcome === 'lost' ? 'X' : '?';
-  const rows = marks(s).map((row) => row.map((m) => SYMBOLS[m]).join(''));
-  return [`Treasure Word ${day}: ${score}/${MAX_GUESSES}`, ...rows].join('\n');
+  const n = s.guesses.length;
+  const outcome = {
+    won: `Found on dig ${n} of ${MAX_GUESSES}`,
+    lost: `Still buried after ${n} digs`,
+    playing: `${n} of ${MAX_GUESSES} digs so far`,
+  }[result(s)];
+  const rows = marks(s).map((row) => row.map((m) => SYMBOLS[m]).join(' '));
+  return [`Treasure Word, ${dateOfDay(day)}`, outcome, ...rows].join('\n');
 }
 
 /**
