@@ -8,7 +8,8 @@
   --below: 4.6rem;
   --room: calc(100svh - var(--above) - 1rem);
   /* Tall enough to show every row, and never too small to tap. */
-  --tall: clamp(30px, (var(--room) - var(--below) - 2 * var(--rim) - 0.75rem) / var(--rows), 3.4rem);
+  --least: 30px;
+  --tall: clamp(var(--least), (var(--room) - var(--below) - var(--track, 0px) - 2 * var(--rim) - 0.75rem) / var(--rows), 3.4rem);
   --cell: min(var(--tall), (100cqw - 2 * var(--edge) - 2 * var(--rim)) / var(--cols));
   --board-width: calc(var(--cols) * var(--cell) + 2 * var(--rim));
 }
@@ -26,7 +27,7 @@
 
 .minesweeper .board {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   gap: 0.75rem;
   min-height: var(--room);
   padding: 0.25rem var(--edge) 0;
@@ -34,10 +35,9 @@
 
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: center;
-  gap: 6px;
-  min-width: 0;
 }
 .sheet {
   box-sizing: border-box;
@@ -123,7 +123,8 @@
   width: 100%;
   height: 100%;
 }
-.cell[data-look='flag'] svg {
+.cell[data-look='flag'] svg,
+.cell[data-look='wrong'] svg {
   transform: scale(1.22);
 }
 @media (hover: hover) {
@@ -155,7 +156,7 @@
   position: relative;
   width: min(100%, 14rem);
   height: 6px;
-  margin-top: 7px;
+  margin-top: 13px;
   border-radius: 3px;
   background: rgb(140 199 181 / 0.35);
 }
@@ -270,6 +271,11 @@
   grid-template-rows: 1fr;
 }
 
+@media (max-width: 57rem) {
+  .minesweeper {
+    --track: 1.35rem;
+  }
+}
 @media (max-width: 40rem) {
   .minesweeper {
     --above: 7.2rem;
@@ -279,7 +285,7 @@
   }
   .controls {
     justify-content: space-between;
-    gap: 0.4rem;
+    gap: 0.3rem;
     width: 100%;
     background: linear-gradient(transparent, #0f414a 0.4rem);
   }
@@ -288,19 +294,24 @@
     padding: 0;
   }
   .switch label {
-    min-width: 5.1rem;
+    min-width: 4.95rem;
+    padding-right: 0.3rem;
   }
   .minesweeper:has([data-result='lost']) {
-    --below: 11.8rem;
+    --below: 13.4rem;
+    --least: 24px;
   }
   .board[data-result='lost'] .end {
-    height: 10.9rem;
+    gap: 0.2rem;
+    height: 11.9rem;
   }
-  .board[data-result='lost'] .end {
-    gap: 0;
+  .board[data-result='lost'] .end p {
+    margin: 0.1rem 0 0.5rem;
+    font-size: 1rem;
+    line-height: 1.4;
   }
   .board[data-result='lost'] .chest {
-    width: 4.2rem;
+    width: 3.6rem;
   }
   .board[data-result='lost'] .end h2 {
     font-size: 1.4rem;
@@ -318,6 +329,13 @@
   }
   .minesweeper.medium .track {
     display: block;
+  }
+  /* Nothing is left to tap once it is lost, so all of it can be shown at once. */
+  .minesweeper.medium .board[data-result='lost'] {
+    --cell: calc((100cqw - 2 * var(--edge) - 2 * var(--rim)) / var(--cols));
+  }
+  .minesweeper.medium .board[data-result='lost'] .track {
+    display: none;
   }
 }
 @container (max-width: 56rem) {

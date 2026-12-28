@@ -5,6 +5,8 @@
   --room: calc(100svh - var(--above) - 1rem);
   --cell: clamp(2.6rem, (var(--room) - 2 * var(--rim) - 1rem) / 9, 4.4rem);
   --pad: 16.5rem;
+  /* The bar's words line up with the grid and the pad. */
+  --board-width: calc(9 * var(--cell) + 2 * var(--rim) + 6px + 2.5rem + var(--pad));
 }
 .sudoku .board {
   display: grid;
@@ -101,7 +103,7 @@
 }
 .sudoku .cell:has(i) {
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  padding: 4%;
+  padding: calc(var(--cell) * 0.05);
 }
 .sudoku .cell i {
   color: #22525c;

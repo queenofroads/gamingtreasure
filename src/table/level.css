@@ -3,9 +3,10 @@
   display: grid;
   align-content: center;
   justify-items: start;
-  min-width: 5.6rem;
+  flex: none;
+  min-width: 6.5rem;
   min-height: 48px;
-  padding: 0.2rem 1.6rem 0.25rem 0.75rem;
+  padding: 0.2rem 1.75rem 0.25rem 0.7rem;
   border: 2px solid rgb(140 199 181 / 0.5);
   border-radius: 12px;
   background: rgb(6 34 42 / 0.35);
@@ -24,7 +25,7 @@
 }
 .level svg {
   position: absolute;
-  right: 0.65rem;
+  right: 0.6rem;
   bottom: 0.7rem;
   width: 12px;
   fill: none;

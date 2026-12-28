@@ -1,0 +1,338 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { solve, sudoku, type SudokuState } from '../../src/games/sudoku/engine';
+
+const SAVE = 'gt:game:sudoku';
+const STATS = 'gt:stats:sudoku';
+
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
+/** Named by row and column, from 1. */
+const at = (page: Page, row: number, col: number) =>
+  page.getByRole('gridcell', { name: new RegExp(`^Row ${row}, column ${col}, `) });
+const cell = (page: Page, index: number) => page.locator(`[data-cell="${index}"]`);
+const digit = (page: Page, n: number) => button(page, new RegExp(`^(Note )?${n}, `));
+const stored = (page: Page, key: string) =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
+const board = (page: Page) =>
+  page.getByRole('gridcell').evaluateAll((cells) => cells.map((c) => c.getAttribute('aria-label')));
+
+/** Stored before the first visit only, so a reload meets whatever the game left. */
+const seed = (page: Page, items: Record<string, unknown>) =>
+  page.addInitScript((all) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    for (const [key, value] of Object.entries(all)) localStorage.setItem(key, JSON.stringify(value));
+  }, items);
+const seedState = (page: Page, data: SudokuState) => seed(page, { [SAVE]: { version: 1, savedAt: 5, data } });
+
+/** The puzzle at ?seed=4, its answer and its empty cells. */
+const PUZZLE = sudoku.create(4, { level: 'easy' });
+const ANSWER = solve(PUZZLE.givens)!;
+const EMPTY = PUZZLE.givens.flatMap((v, c) => (v ? [] : [c]));
+/** All filled in but the last `left` cells. */
+const nearlyDone = (left: number): SudokuState => ({
+  ...PUZZLE,
+  values: ANSWER.map((v, c) => (EMPTY.slice(-left).includes(c) ? 0 : v)),
+  moves: 30,
+});
+
+async function open(page: Page, path = '/sudoku?seed=4') {
+  await page.goto(path);
+  await expect(page.locator('.cell[aria-selected="true"]')).toBeVisible();
+}
+
+test('a cell and then a number fills it in, and the pad counts', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('gridcell')).toHaveCount(81);
+  const target = EMPTY[0]!;
+  const value = ANSWER[target]!;
+  await cell(page, target).click();
+  await expect(cell(page, target)).toHaveAttribute('aria-selected', 'true');
+  const left = async () => Number(/(\d+) left/.exec((await digit(page, value).getAttribute('aria-label'))!)![1]);
+  const before = await left();
+  await digit(page, value).click();
+  await expect(cell(page, target)).toHaveAccessibleName(new RegExp(`, ${value}$`));
+  expect(await left()).toBe(before - 1);
+  await expect(page.getByRole('status')).toHaveText(new RegExp(`^${value} in row`));
+
+  await button(page, 'Erase').click();
+  await expect(cell(page, target)).toHaveAccessibleName(/empty$/);
+  await expect(button(page, 'Erase')).toBeDisabled();
+});
+
+test('the numbers of the puzzle cannot be changed', async ({ page }) => {
+  await open(page);
+  const given = PUZZLE.givens.findIndex(Boolean);
+  await cell(page, given).click();
+  await expect(cell(page, given)).toHaveAttribute('aria-readonly', 'true');
+  await expect(digit(page, 1)).toBeDisabled();
+  await page.keyboard.press(String((PUZZLE.givens[given]! % 9) + 1));
+  await page.keyboard.press('Backspace');
+  await expect(cell(page, given)).toHaveAccessibleName(new RegExp(`${PUZZLE.givens[given]}, given$`));
+  expect(await stored(page, SAVE)).toBeNull();
+});
+
+test('given and entered numbers differ by more than colour', async ({ page }) => {
+  await open(page);
+  await cell(page, EMPTY[0]!).click();
+  await page.keyboard.press(String(ANSWER[EMPTY[0]!]));
+  const font = (index: number) => cell(page, index).locator('b').evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(await font(EMPTY[0]!)).not.toBe(await font(PUZZLE.givens.findIndex(Boolean)));
+});
+
+test('notes are written, removed, and cleared by a number in the same row', async ({ page }) => {
+  await open(page);
+  // Two empty cells that share a row.
+  const first = EMPTY.find((c) => EMPTY.some((d) => d > c && Math.floor(d / 9) === Math.floor(c / 9)))!;
+  const second = EMPTY.find((d) => d > first && Math.floor(d / 9) === Math.floor(first / 9))!;
+  const value = ANSWER[second]!;
+  const other = (value % 9) + 1;
+  await cell(page, first).click();
+  await button(page, /^Notes/).click();
+  await expect(button(page, /^Notes/)).toHaveAttribute('aria-pressed', 'true');
+  await digit(page, value).click();
+  await digit(page, other).click();
+  await expect(cell(page, first)).toHaveAccessibleName(
+    new RegExp(`empty, notes ${[value, other].sort().join(', ')}$`),
+  );
+  await digit(page, other).click();
+  await expect(cell(page, first)).toHaveAccessibleName(new RegExp(`empty, notes ${value}$`));
+  await button(page, /^Notes/).click();
+  await cell(page, second).click();
+  await digit(page, value).click();
+  await expect(cell(page, first)).toHaveAccessibleName(/empty$/);
+  // One Undo brings back both the note and the empty cell.
+  await button(page, 'Undo').click();
+  await expect(cell(page, first)).toHaveAccessibleName(new RegExp(`notes ${value}$`));
+  await expect(cell(page, second)).toHaveAccessibleName(/empty$/);
+});
+
+test('Undo goes back to the start', async ({ page }) => {
+  await open(page);
+  const before = await board(page);
+  await expect(button(page, 'Undo')).toBeDisabled();
+  for (const c of EMPTY.slice(0, 3)) {
+    await cell(page, c).click();
+    await page.keyboard.press(String(ANSWER[c]));
+  }
+  await page.keyboard.press('Control+z');
+  await expect(cell(page, EMPTY[2]!)).toHaveAccessibleName(/empty$/);
+  await button(page, 'Undo').click();
+  await expect(cell(page, EMPTY[1]!)).toHaveAttribute('aria-selected', 'true');
+  await button(page, 'Undo').click();
+  expect(await board(page)).toEqual(before);
+  await expect(button(page, 'Undo')).toBeDisabled();
+  expect(await stored(page, SAVE)).toBeNull();
+});
+
+test('a repeated number is marked on both cells', async ({ page }) => {
+  await open(page);
+  const target = EMPTY[0]!;
+  const rival = PUZZLE.givens.findIndex((v, c) => v && Math.floor(c / 9) === Math.floor(target / 9));
+  await cell(page, target).click();
+  await page.keyboard.press(String(PUZZLE.givens[rival]));
+  await expect(cell(page, target)).toHaveAccessibleName(/clashes$/);
+  await expect(cell(page, rival)).toHaveAccessibleName(/given, clashes$/);
+  await expect(page.getByRole('status')).toContainText('It clashes with another');
+  await page.keyboard.press('Delete');
+  await expect(page.locator('[data-clash]')).toHaveCount(0);
+});
+
+test('the picked cell shades its row, column and box, and outlines the same number', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('[data-tint="near"]')).toHaveCount(20);
+  const given = PUZZLE.givens.findIndex(Boolean);
+  await cell(page, given).click();
+  const same = PUZZLE.givens.filter((v) => v === PUZZLE.givens[given]).length - 1;
+  await expect(page.locator('[data-tint="same"]')).toHaveCount(same);
+});
+
+test('the keyboard alone solves a puzzle', async ({ page }) => {
+  await seedState(page, nearlyDone(3));
+  await open(page, '/sudoku');
+  await page.getByRole('link', { name: 'Rules' }).focus();
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Tab');
+  const focused = () => page.evaluate(() => Number((document.activeElement as HTMLElement).dataset.cell));
+  for (const target of EMPTY.slice(-3)) {
+    for (let now = await focused(); now !== target; now = await focused()) {
+      const [down, across] = [Math.floor(target / 9) - Math.floor(now / 9), (target % 9) - (now % 9)];
+      await page.keyboard.press(down > 0 ? 'ArrowDown' : down < 0 ? 'ArrowUp' : across > 0 ? 'ArrowRight' : 'ArrowLeft');
+    }
+    await page.keyboard.press('n');
+    await page.keyboard.press('1');
+    await expect(cell(page, target)).toHaveAccessibleName(/notes 1$/);
+    await page.keyboard.press('n');
+    await page.keyboard.press('Shift+Digit2');
+    await expect(cell(page, target)).toHaveAccessibleName(/notes 1, 2$/);
+    await page.keyboard.press(String(ANSWER[target]));
+  }
+  await expect(page.getByRole('heading', { name: 'Every number found!' })).toBeFocused();
+});
+
+test('the last number wins, counts once and Play again starts afresh', async ({ page }) => {
+  await seedState(page, nearlyDone(1));
+  await open(page, '/sudoku');
+  const last = EMPTY.at(-1)!;
+  await expect(cell(page, last)).toHaveAttribute('aria-selected', 'true');
+  for (let n = 1; n <= 9; n++) {
+    if (n !== ANSWER[last]) await expect(digit(page, n)).toHaveAccessibleName(`${n}, all placed`);
+  }
+  await digit(page, ANSWER[last]!).click();
+  await expect(page.getByRole('heading', { name: 'Every number found!' })).toBeVisible();
+  await expect(page.getByText('You solved an easy puzzle.')).toBeVisible();
+  expect(await stored(page, STATS)).toEqual({ played: 1, won: 1 });
+  expect(await stored(page, SAVE)).toBeNull();
+  await button(page, 'Play again').click();
+  await expect(page.locator('.cell[aria-selected="true"]')).toBeFocused();
+  await expect(page.getByRole('gridcell', { name: /empty$/ })).not.toHaveCount(0);
+});
+
+test('a full grid with a clash is not a win, and says so', async ({ page }) => {
+  await seedState(page, nearlyDone(1));
+  await open(page, '/sudoku');
+  await digit(page, (ANSWER[EMPTY.at(-1)!]! % 9) + 1).click();
+  await expect(page.getByRole('grid')).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('It clashes with another');
+});
+
+test('a reload brings the puzzle back, notes included', async ({ page }) => {
+  await open(page);
+  await cell(page, EMPTY[0]!).click();
+  await page.keyboard.press(String(ANSWER[EMPTY[0]!]));
+  await cell(page, EMPTY[8]!).click();
+  await page.keyboard.press('Shift+Digit7');
+  const before = await board(page);
+  await page.reload();
+  await expect(page.locator('.cell[aria-selected="true"]')).toBeVisible();
+  expect(await board(page)).toEqual(before);
+});
+
+test('a damaged save gives a message and a new puzzle', async ({ page }) => {
+  await seed(page, { [SAVE]: { version: 1, savedAt: 1, data: { ...PUZZLE, notes: 3 } } });
+  await open(page, '/sudoku');
+  await expect(page.getByRole('alert')).toHaveText("Your old game couldn't be opened, so here's a new one.");
+});
+
+test('a level changes an untouched puzzle at once, and waits for a game in progress', async ({ page }) => {
+  await open(page);
+  const level = button(page, /^Level/);
+  await expect(level).toHaveAccessibleName('Level Easy');
+  await level.click();
+  await page.getByRole('radio', { name: /Hard/ }).check();
+  await button(page, 'Done').click();
+  await expect(level).toHaveAccessibleName('Level Hard');
+  const givens = await page.locator('[data-given]').count();
+  expect(givens).toBeGreaterThanOrEqual(26);
+  expect(givens).toBeLessThanOrEqual(30);
+
+  await page.keyboard.press('Escape');
+  await cell(page, Number(await page.locator('.cell[aria-selected="true"]').getAttribute('data-cell'))).click();
+  await page.keyboard.press('5');
+  await level.click();
+  const dialog = page.getByRole('dialog', { name: 'Level' });
+  // Typing in the dialog does not reach the grid.
+  await page.keyboard.press('6');
+  await dialog.getByRole('radio', { name: /Medium/ }).check();
+  await expect(dialog).toContainText('This starts with the next one.');
+  await button(page, 'Done').click();
+  await expect(level).toHaveAccessibleName('Level Hard');
+  expect((await stored(page, SAVE)).data.moves).toBe(1);
+
+  await button(page, 'New game').click();
+  await button(page, 'Start a new one').click();
+  await expect(level).toHaveAccessibleName('Level Medium');
+  expect(await stored(page, STATS)).toEqual({ played: 1, won: 0 });
+});
+
+test('grid and pad fit the screen, with targets that can be tapped', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  for (const target of [at(page, 1, 1), at(page, 9, 9), digit(page, 1), digit(page, 9), button(page, 'Erase'), button(page, /^Notes/), button(page, /^Level/)]) {
+    await expect(target).toBeInViewport({ ratio: 1 });
+  }
+  for (const target of [digit(page, 1), digit(page, 9), button(page, 'Erase'), button(page, /^Notes/), button(page, /^Level/)]) {
+    const box = (await target.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  expect((await at(page, 1, 1).boundingBox())!.width).toBeGreaterThanOrEqual(36);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('the empty grid is there before the script, and nothing jumps when the puzzle arrives', async ({ page }) => {
+  await page.route('**/*.js', async (route) => {
+    await new Promise((done) => setTimeout(done, 400));
+    await route.continue();
+  });
+  await page.goto('/sudoku', { waitUntil: 'commit' });
+  await page.locator('.guide').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const places = () =>
+    page.evaluate(() =>
+      ['.sheet', '.cell:last-child', '.pad', '.digit', '.erase', '.guide', '.bar'].map((s) => {
+        const { x, y, width, height } = document.querySelector(s)!.getBoundingClientRect();
+        return [x, y, width, height].map(Math.round);
+      }),
+    );
+  await expect(page.locator('[data-given]')).toHaveCount(0);
+  await expect(page.locator('.cell')).toHaveCount(81);
+  const before = await places();
+  await expect(page.locator('[data-given]')).not.toHaveCount(0);
+  expect(await places()).toEqual(before);
+});
+
+test('no serious accessibility problems, at the start, in play, in the settings and won', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const check = async (what: string) => {
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const serious = violations
+      .filter(({ impact }) => impact === 'serious' || impact === 'critical')
+      .map(({ id, nodes }) => `${what}, ${id}: ${nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`);
+    expect(serious).toEqual([]);
+  };
+  await seedState(page, nearlyDone(2));
+  await open(page);
+  await check('start');
+  await open(page, '/sudoku');
+  const [first, last] = EMPTY.slice(-2) as [number, number];
+  await cell(page, first).click();
+  await page.keyboard.press('Shift+Digit3');
+  await cell(page, last).click();
+  await page.keyboard.press(String((ANSWER[last]! % 9) + 1));
+  await expect(page.locator('[data-clash]')).not.toHaveCount(0);
+  await check('play');
+  await button(page, 'Settings').click();
+  await check('settings');
+  await button(page, 'Done').click();
+  await cell(page, last).click();
+  await page.keyboard.press(String(ANSWER[last]));
+  await cell(page, first).click();
+  await page.keyboard.press(String(ANSWER[first]));
+  await page.getByRole('heading', { name: 'Every number found!' }).waitFor();
+  await check('won');
+});
+
+test('with reduced motion nothing moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seedState(page, nearlyDone(2));
+  await open(page, '/sudoku');
+  for (const c of EMPTY.slice(-2)) {
+    await cell(page, c).click();
+    await page.keyboard.press(String(ANSWER[c]));
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  }
+  await expect(page.getByRole('heading', { name: 'Every number found!' })).toBeVisible();
+});
+
+test('a whole visit makes no errors and asks no other site for anything', async ({ page, baseURL }) => {
+  const errors: string[] = [];
+  const requested: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  page.on('request', (request) => requested.push(request.url()));
+  await open(page);
+  await cell(page, EMPTY[0]!).click();
+  await digit(page, 5).click();
+  await page.waitForLoadState('networkidle');
+  expect(errors).toEqual([]);
+  expect(requested.filter((url) => !url.startsWith('data:') && new URL(url).origin !== new URL(baseURL!).origin)).toEqual([]);
+});
