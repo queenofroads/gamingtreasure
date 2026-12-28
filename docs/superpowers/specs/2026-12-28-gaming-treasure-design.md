@@ -89,7 +89,6 @@ After a game: result, Play again, Try another, and sometimes the coffee card (se
 - **About:** the owner's story, photo and contact address
 - **Help:** common questions and how to report a problem by email
 - **Privacy:** what is stored and why, in plain words
-- **Thanks:** shown after a coffee
 - **Not found:** links back to the games
 
 ## 5. The 12 games
@@ -117,7 +116,7 @@ After a game: result, Play again, Try another, and sometimes the coffee card (se
 
 ## 6. Asking for support
 
-Same approach as My Game Closet, in the owner's own words.
+The same friendly approach the owner liked at My Game Closet: a real person, a short story and no pressure. The words and layout are our own.
 
 **Where**
 1. A coffee button at the top of every page
@@ -128,33 +127,36 @@ Same approach as My Game Closet, in the owner's own words.
 - Only after a win, never after a loss or during play
 - First after 3 finished games, then at most once every 3 games
 - "Maybe later" is the same size as the main button and hides it for 7 days
-- Hidden for 30 days after a coffee
+- Hidden for 30 days after pressing the coffee button
 
 **The popup**
 
+It opens from the coffee button at the top and from the card after a win. The footer link goes straight to the tip page.
+
+- The owner's photo, first name and story, in words they write themselves. Our words for the rest:
+
 ```
-  Hi, I'm <name>                                    [x]
-  [photo]  <why I made this, in my own words>
+  [photo]   <name> makes Gaming Treasure                [x]
+            <why I made this, in my own words>
 
-  <who pays for running it - only if true>
-  If you've had a good time here, you can buy me a
-  coffee. Never required, always appreciated.
+  The games are free, and they stay free. If one of them
+  made your day a little better, a coffee is a lovely way
+  to say so.
 
-  [ Small EUR 3 ]  [ Latte EUR 5 ]  [ Treat EUR 10 ]
-              Other amount
-  You also get the Golden Chest card back.
-  One-time payment. No account needed.
+  [ Buy me a coffee ]     [ Back to the game ]
+  Opens buymeacoffee.com in a new tab.
 ```
 
-- No amount is highlighted.
-- Each button opens a Stripe Payment Link. Our site never handles card details.
-- Stripe returns the player to the Thanks page, which unlocks the card back on that device and links back to the game.
-- The unlock changes appearance only. Someone could reach that page without paying; that is acceptable for a cosmetic, so the page says "Thank you" and leaves payment confirmation to Stripe.
+- Amounts are chosen on the owner's Buy Me a Coffee page, which takes the payment. Our site never handles card details, and nothing from that service loads until someone presses the button.
+- No thank-you gift and no Thanks page at launch: our site isn't told whether someone paid. This replaces the Golden Chest card back, which relied on Stripe sending the visitor back to us.
+- All wording is our own. Nothing is taken from My Game Closet, including its sentences and the order of its popup.
 
-**Switch:** all coffee buttons stay hidden until the payment links are filled in, and that waits for:
+**Switch:** the coffee button, popup and card stay hidden until the address of the tip page is filled in, and that waits for:
 - a real story, name and photo; no placeholder ever goes live
 - if the owner is in Finland, an answer from the Finnish police's money collection advice on whether this set-up needs a permit or notification, or counts as a sale
 - tax treatment checked with the tax authority or an accountant
+
+The site can go online before any of this is settled, without the coffee parts.
 
 ## 7. How it is made (my call)
 
@@ -177,7 +179,7 @@ This lets each game be tested alone, and lets online rooms reuse the same engine
 - Full keyboard play, visible focus, readable contrast; colour is never the only signal
 - Homepage main content visible within 2.5 seconds on a typical phone connection
 - Automatic tests for every rules engine, including thousands of bot-only games that must finish legally
-- Browser tests for start, finish, save and resume, and the whole coffee flow using Stripe's test mode
+- Browser tests for start, finish, save and resume, and the coffee button, popup and win card with a made-up address
 - Each game played through by hand on a phone before launch
 
 ## 9. Order of work
@@ -186,11 +188,11 @@ This lets each game be tested alone, and lets online rooms reuse the same engine
 2. **Puzzles:** FreeCell, Minesweeper, Sudoku, Hangman, Treasure Word
 3. **Board games:** Four in a Row, Checkers, Chess
 4. **Card games with bots:** Crazy Eights, Hearts, Spades
-5. **Trust and support:** About, Help, Privacy, Thanks, coffee flow
+5. **Trust and support:** About, Help, Privacy, coffee popup and win card
 6. **Launch:** domain, search listing, final checks
 
 **Afterwards, each designed separately:** friends online, then more games, then leaderboards and accounts.
 
 ## 10. Before launch, from the owner
 
-Domain, Cloudflare account, contact email, story and photo, Stripe account and links, and the money collection answer if in Finland. The site can launch without the coffee buttons if the last two take longer.
+Domain, Cloudflare account, contact email, story and photo, Buy Me a Coffee page, and the money collection answer if in Finland. The site can launch without the coffee buttons if the last two take longer.
