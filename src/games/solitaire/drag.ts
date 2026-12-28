@@ -28,29 +28,53 @@ export interface Drag {
   cancel: () => void;
 }
 
-/** The pile that the card covers most, so a sloppy drop still counts. */
-function nearest(card: DOMRect, piles: HTMLElement[]): HTMLElement | null {
+type Zone = { left: number; right: number; top: number; bottom: number };
+
+/** How much of the card lies inside the zone, in square pixels. */
+function covered(card: DOMRect, zone: Zone): number {
+  const width = Math.min(card.right, zone.right) - Math.max(card.left, zone.left);
+  const height = Math.min(card.bottom, zone.bottom) - Math.max(card.top, zone.top);
+  return Math.max(0, width) * Math.max(0, height);
+}
+
+/**
+ * The legal pile that the card covers most, so a sloppy drop still counts. Null when it
+ * covers its old place at least as much: home gets no slack sideways, so a drop just
+ * short of halfway already reaches the next pile.
+ */
+function nearest(card: DOMRect, piles: HTMLElement[], home: Zone): HTMLElement | null {
   const slack = card.width * 0.2;
   let best: HTMLElement | null = null;
-  let most = 0;
+  let most = covered(card, { ...home, top: home.top - slack, bottom: home.bottom + slack });
   for (const pile of piles) {
     const r = pile.getBoundingClientRect();
-    const width = Math.min(card.right, r.right + slack) - Math.max(card.left, r.left - slack);
-    const height = Math.min(card.bottom, r.bottom + slack) - Math.max(card.top, r.top - slack);
-    const covered = Math.max(0, width) * Math.max(0, height);
-    if (covered > most) {
-      most = covered;
+    const area = covered(card, {
+      left: r.left - slack,
+      right: r.right + slack,
+      top: r.top - slack,
+      bottom: r.bottom + slack,
+    });
+    if (area > most) {
+      most = area;
       best = pile;
     }
   }
   return best;
 }
 
-export function beginDrag(down: PointerEvent, cards: HTMLElement[], handlers: Handlers): Drag {
+/** `source` is the pile the cards are lifted from. */
+export function beginDrag(
+  down: PointerEvent,
+  cards: HTMLElement[],
+  source: HTMLElement,
+  handlers: Handlers,
+): Drag {
   const offset: Offset = { x: 0, y: 0 };
   let lifted = false;
   let done = false;
   let piles: HTMLElement[] = [];
+  /** Where the first card lay in its pile, from the pile's left edge. */
+  let homeLeft = 0;
   let over: HTMLElement | null = null;
 
   const setOver = (pile: HTMLElement | null) => {
@@ -60,8 +84,19 @@ export function beginDrag(down: PointerEvent, cards: HTMLElement[], handlers: Ha
     over = pile;
   };
 
+  const home = (): Zone => {
+    const pile = source.getBoundingClientRect();
+    const left = pile.left + homeLeft;
+    return { left, right: left + cards[0]!.offsetWidth, top: pile.top, bottom: pile.bottom };
+  };
+
+  /** The page must not slide away under a card that follows the pointer. */
+  const blockWheel = (event: WheelEvent) => event.preventDefault();
+
   const move = (event: PointerEvent) => {
     if (event.pointerId !== down.pointerId) return;
+    // The release can go missing, as when a menu opens over the page.
+    if (event.pointerType === 'mouse' && event.buttons === 0) return finish(false);
     offset.x = event.clientX - down.clientX;
     offset.y = event.clientY - down.clientY;
     if (!lifted) {
@@ -77,9 +112,11 @@ export function beginDrag(down: PointerEvent, cards: HTMLElement[], handlers: Ha
         for (const flight of card.getAnimations()) flight.cancel();
         card.dataset.dragging = '';
       }
+      homeLeft = cards[0]!.offsetLeft;
+      window.addEventListener('wheel', blockWheel, { passive: false });
     }
     for (const card of cards) card.style.transform = `translate(${offset.x}px, ${offset.y}px)`;
-    setOver(nearest(cards[0]!.getBoundingClientRect(), piles));
+    setOver(nearest(cards[0]!.getBoundingClientRect(), piles, home()));
   };
 
   const finish = (drop: boolean, held = false) => {
@@ -89,6 +126,7 @@ export function beginDrag(down: PointerEvent, cards: HTMLElement[], handlers: Ha
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', stop);
     window.removeEventListener('blur', cancel);
+    window.removeEventListener('wheel', blockWheel);
     const pile = drop ? over : null;
     setOver(null);
     for (const card of cards) {

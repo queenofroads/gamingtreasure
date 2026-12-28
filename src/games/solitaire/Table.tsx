@@ -64,6 +64,13 @@ function seedInAddress(): number | null {
   const text = new URLSearchParams(location.search).get('seed') ?? '';
   return /^\d{1,10}$/.test(text) && Number(text) < 2 ** 32 ? Number(text) : null;
 }
+/** Once a deal is being played its save brings it back, which a seed in the address would prevent. */
+function forgetSeed() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('seed')) return;
+  url.searchParams.delete('seed');
+  history.replaceState(history.state, '', url);
+}
 const anySeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
 const fresh = (seed: number): View => ({
@@ -124,7 +131,8 @@ export default function Table() {
   /** What the next drawing of the table should show moving. */
   const motion = useRef<{ deal?: boolean; still?: boolean; held?: { ids: string[]; offset: Offset } }>({});
   const drawnState = useRef<SolitaireState | null>(null);
-  const focusCard = useRef<string | null>(null);
+  /** What to focus once the table is drawn, as a selector. */
+  const focusNext = useRef<string | null>(null);
 
   function show(patch: Partial<View>) {
     live.current = { ...live.current!, ...patch };
@@ -165,11 +173,9 @@ export default function Table() {
       flight.fly(board.current!, { deal, held, fromStock });
     }
     drawnState.current = view.state;
-    if (focusCard.current) {
-      board.current!
-        .querySelector<HTMLElement>(`[data-card="${focusCard.current}"] button`)
-        ?.focus({ preventScroll: true });
-      focusCard.current = null;
+    if (focusNext.current) {
+      board.current!.querySelector<HTMLElement>(focusNext.current)?.focus({ preventScroll: true });
+      focusNext.current = null;
     }
   }, [view]);
 
@@ -183,11 +189,14 @@ export default function Table() {
     const next = solitaire.apply(state, move);
     if (next === state) return false;
     drag.current?.cancel();
+    forgetSeed();
 
     if (move.type === 'move') {
       const moved = pileCards(state, move.from).slice(-move.count);
       if (held) motion.current.held = { ids: moved.map((c) => c.id), offset: held };
-      if (board.current!.contains(document.activeElement)) focusCard.current = moved[0]!.id;
+      if (board.current!.contains(document.activeElement)) {
+        focusNext.current = `[data-card="${moved[0]!.id}"] button`;
+      }
     }
     const won = solitaire.result(next) === 'won';
     if (won) clearGame(SLUG);
@@ -223,12 +232,17 @@ export default function Table() {
       if (!stats) recordResult(SLUG, false);
       clearGame(SLUG);
     }
-    // A reload should bring this deal's save back, not the deal named in the address.
-    if (location.search) history.replaceState(null, '', location.pathname);
+    forgetSeed();
     motion.current = { deal: true };
     live.current = fresh(anySeed());
     setView(live.current);
     say('New game dealt.');
+  }
+
+  /** The button pressed goes away with the result, so the stock takes the focus. */
+  function playAgain() {
+    focusNext.current = '[data-stock]';
+    deal();
   }
 
   function askForNewGame(opener: HTMLElement) {
@@ -312,13 +326,15 @@ export default function Table() {
 
   function press(event: TargetedPointerEvent<HTMLElement>, pile: Pile, count: number) {
     // A second finger is left out until the first lets go.
-    if (event.button !== 0 || drag.current || locked()) return;
-    const places = [...event.currentTarget.parentElement!.children]
+    // On a Mac, Ctrl and a click open a menu.
+    if (event.button !== 0 || event.ctrlKey || drag.current || locked()) return;
+    const source = event.currentTarget.parentElement!;
+    const places = [...source.children]
       .filter((el): el is HTMLElement => el instanceof HTMLElement && 'card' in el.dataset)
       .slice(-count);
     const selection: Selection = { from: pile, count };
 
-    drag.current = beginDrag(event, places, {
+    drag.current = beginDrag(event, places, source, {
       onLift: () => {
         show({ selection });
         const legal = new Set(destinations(live.current!.state, selection).map(pileId));
@@ -504,7 +520,7 @@ export default function Table() {
         onPointerDownCapture={() => (ignoreClick.current = false)}
         onClick={tapNowhere}
         // A held key would play on by itself.
-        onKeyDown={(event) => event.repeat && event.key !== 'Tab' && !event.key.startsWith('Arrow') && event.preventDefault()}
+        onKeyDown={(event) => event.repeat && (event.key === 'Enter' || event.key === ' ') && event.preventDefault()}
       >
         <button
           type="button"
@@ -531,7 +547,7 @@ export default function Table() {
         )}
 
         {view?.stats ? (
-          <Win moves={view.state.moves} stats={view.stats} onAgain={deal} />
+          <Win moves={view.state.moves} stats={view.stats} onAgain={playAgain} />
         ) : (
           (state?.tableau ?? [[], [], [], [], [], [], []]).map(column)
         )}

@@ -184,6 +184,118 @@ test('a card dropped nowhere legal goes back', async ({ page }) => {
   await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0);
 });
 
+/** Picks a card up by its middle, visits each offset from there, and lets go at the last. */
+async function dragBy(page: Page, id: string, ...offsets: [number, number][]) {
+  const { x, y } = await centre(cardIn(page, id));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (const [dx, dy] of offsets) await page.mouse.move(x + dx, y + dy, { steps: 4 });
+  await page.mouse.up();
+  await settled(page);
+}
+
+// The 7 of hearts may go on the 8 of spades in the very next column.
+for (const [kind, offsets] of [
+  ['nudged down', [[0, 8]]],
+  ['nudged towards a legal column', [[8, 0]]],
+  ['dragged a little way down', [[0, 60]]],
+  ['dragged down and brought back', [[0, 200], [0, 0]]],
+  ['taken to a legal column and brought back', [[60, 20], [3, 3]]],
+] as [string, [number, number][]][]) {
+  test(`a card ${kind} stays at home`, async ({ page }) => {
+    await open(page);
+    const before = await layout(page);
+    await dragBy(page, 'H7', ...offsets);
+    expect(await layout(page)).toEqual(before);
+    await expect(button(page, 'Undo')).toBeDisabled();
+  });
+}
+
+test('a card nudged up under a foundation that would take it stays at home', async ({ page }) => {
+  const state = nearlyWon();
+  // The queen of spades alone in column 4, right below the spades.
+  state.tableau = [[card('H13')], [card('S13')], [card('D13')], [card('S12')], [card('C13')], [], []];
+  await seedState(page, state);
+  await page.goto('/solitaire');
+  await cardIn(page, 'S12').waitFor();
+  await dragBy(page, 'S12', [0, -8]);
+  await expect(pile(page, 'tableau-3').locator('[data-card="S12"]')).toHaveCount(1);
+  // Most of the way up is still a drop on the foundation.
+  const { height } = (await cardIn(page, 'S12').boundingBox())!;
+  await dragBy(page, 'S12', [0, -height * 0.7]);
+  await expect(pile(page, 'foundation-0').locator('[data-card="S12"]')).toHaveCount(1);
+});
+
+test('a card dropped a little over halfway to a legal column lands there', async ({ page }) => {
+  await open(page);
+  const from = (await cardIn(page, 'H7').boundingBox())!;
+  const to = (await cardIn(page, 'S8').boundingBox())!;
+  await dragBy(page, 'H7', [(to.x - from.x) * 0.55, 30]);
+  await expect(pile(page, 'tableau-4').locator('[data-card="H7"]')).toHaveCount(1);
+});
+
+test('the wheel does not scroll the page during a drag, and does afterwards', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse only');
+  await open(page);
+  await drag(page, cardIn(page, 'C6'), cardIn(page, 'S7'), false);
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.mouse.up();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+});
+
+test('a drag ends when the mouse button turns out to be up', async ({ page }) => {
+  await open(page);
+  const before = await layout(page);
+  await drag(page, cardIn(page, 'C6'), cardIn(page, 'H7'), false);
+  await expect(page.locator('[data-dragging]')).toHaveCount(1);
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', buttons: 0, clientX: 90, clientY: 90 }),
+    ),
+  );
+  await expect(page.locator('[data-dragging]')).toHaveCount(0);
+  await page.mouse.up();
+  expect(await layout(page)).toEqual(before);
+});
+
+test('a press with Ctrl held does not pick a card up', async ({ page }) => {
+  await open(page);
+  await page.keyboard.down('Control');
+  await drag(page, cardIn(page, 'C6'), cardIn(page, 'H7'), false);
+  await expect(page.locator('[data-dragging]')).toHaveCount(0);
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+});
+
+test('the first move on a seeded deal takes the seed out of the address, so a reload keeps the game', async ({ page }) => {
+  await open(page);
+  await expect(page).toHaveURL(DEAL);
+  await stock(page).click();
+  await expect(page).toHaveURL('/solitaire');
+  await settled(page);
+  const before = await layout(page);
+  await page.reload();
+  await expect(stock(page)).toHaveAccessibleName(/23 cards/);
+  expect(await layout(page)).toEqual(before);
+});
+
+test('a held key repeats no moves but still scrolls', async ({ page }) => {
+  await open(page);
+  await stock(page).focus();
+  const stopped = await page.evaluate(() =>
+    ['Enter', ' ', 'PageDown', 'End', 'ArrowDown', 'Tab'].filter(
+      (key) =>
+        !document.activeElement!.dispatchEvent(
+          new KeyboardEvent('keydown', { key, repeat: true, bubbles: true, cancelable: true }),
+        ),
+    ),
+  );
+  expect(stopped).toEqual(['Enter', ' ']);
+});
+
 test('Escape abandons a drag, and the game goes on', async ({ page }) => {
   await open(page);
   const before = await layout(page);
@@ -361,6 +473,7 @@ test('Play again after a win deals at once', async ({ page }) => {
   await button(page, 'Finish').click();
   await button(page, 'Play again').click();
   await expect(stock(page)).toHaveAccessibleName(/24 cards/);
+  await expect(stock(page)).toBeFocused();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await stored(page, STATS)).toEqual({ played: 1, won: 1 });
 });
