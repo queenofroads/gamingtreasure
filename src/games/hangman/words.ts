@@ -36,7 +36,7 @@ export const CATEGORIES: readonly { name: string; words: readonly string[] }[] =
       'fishing net', 'fishing rod', 'water barrel', 'wheelhouse', 'sea legs', 'gangway',
       'porthole', 'flag', 'whistle', 'bell', 'lifeboat', 'captain',
       'sailor', 'lookout', 'logbook', 'sea chest', 'tiller', 'mainsail',
-      'rowing boat', 'drift anchor', 'flare',
+      'rowing boat', 'figurehead', 'flare',
     ],
   },
   {
@@ -49,7 +49,7 @@ export const CATEGORIES: readonly { name: string; words: readonly string[] }[] =
       'footprint', 'signpost', 'north star', 'landmark', 'hidden cave', 'stone steps',
       'message in a bottle', 'scroll', 'explorer', 'voyage', 'expedition', 'discovery',
       'legend', 'lost city', 'temple', 'statue', 'ancient ruins', 'sundial',
-      'magnifying glass', 'lucky charm', 'golden idol',
+      'magnifying glass', 'golden key', 'golden idol',
     ],
   },
   {
@@ -74,7 +74,7 @@ export const CATEGORIES: readonly { name: string; words: readonly string[] }[] =
       'snowflake', 'hailstone', 'sunrise', 'sunset', 'twilight', 'midnight',
       'moonlight', 'starlight', 'full moon', 'crescent moon', 'shooting star', 'comet',
       'planet', 'milky way', 'southern cross', 'high tide', 'low tide', 'tidal wave',
-      'calm sea', 'rough water', 'puddle', 'icicle', 'heatwave', 'cold snap',
+      'calm sea', 'rough water', 'puddle', 'icicle', 'sunbeam', 'cold snap',
       'blue sky', 'storm cloud', 'horizon',
     ],
   },

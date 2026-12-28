@@ -2,7 +2,8 @@
 
 `words.ts` is an extract from the npm package `word-list` 4.1.0 by Sindre Sorhus
 (https://github.com/sindresorhus/word-list), which takes its words from
-https://github.com/atebits/Words. It holds only the six-letter words, with offensive words
+https://github.com/atebits/Words, released under CC0 1.0 Universal (public domain dedication,
+confirmed in that repository's LICENSE file). It holds only the six-letter words, with offensive words
 and slurs removed for this site.
 
 MIT License

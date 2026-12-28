@@ -18,20 +18,20 @@ marlin gerbil mirror turret raised voyage mingle chosen riddle canvas
 dozens fossil indigo salute happen remote bakery signed binder ramble
 belong galaxy zipper violin celery frosty wisdom beacon needle tunnel
 prizes circus nephew cousin sailor juggle autumn senior magpie leader
-jaguar unwrap toward leaves muffin church famous eleven teapot kettle
+jaguar unwrap cobweb leaves muffin church famous eleven teapot kettle
 forest escape shears pickle reward thanks temple decade bunker smooth
 basalt closet cradle cicada circle sprint beaver pretty remain detail
-honest hockey breads minute minnow memory design cellar expand stamps
+honest hockey goblet minute minnow memory design cellar expand stamps
 sudden golden wagons lizard gather statue arches ninety parent pocket
 island furrow yellow borrow middle simple secret rescue chance search
 quartz helper before diving puffin cookie listen carpet nibble puppet
 spider trowel bright polish plenty crowns street turtle choose reveal
 upward prince anchor rather friend expert option chapel winter bugles
 squash feasts source update bronze aurora meadow mainly season settle
-chests wallet fourth nature better relays pliers lively humble twelve
+chests wallet fourth nature better sponge pliers lively humble twelve
 chorus moving column urchin poetry clover bucket paddle county eraser
 pollen growth wonder camera sphere cereal strong cavern device waffle
-rowing visual mussel laptop folder safety amulet taking sprout plazas
+rowing visual mussel laptop folder safety amulet taking sprout spruce
 locket cashew thirty canyon manage replay parade forget trophy marble
 reason collar screen writer border jigsaw spiral hidden walker ticket
 modern people doctor papaya itself saving saddle orbits fiesta pebble
@@ -61,7 +61,7 @@ enable symbol beetle parrot cloudy orchid narrow steady badger timber
 shovel canoes living carrot bottom mostly raisin turnip dreams player
 recipe pumice beside future flower prefer bridle hardly answer pastry
 cotton toucan travel suburb flying soccer mortar ending margin buckle
-tumble scrubs anthem tablet myself change engine subway onions nimble
-roasts cherry shadow second jersey wobble helmet number jacket almost
+tumble nutmeg anthem tablet myself change engine teacup onions nimble
+hollow cherry shadow second jersey wobble helmet number jacket almost
 murmur stream almond fellow monkey
 `.trim().split(/\s+/);

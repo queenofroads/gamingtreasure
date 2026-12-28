@@ -50,11 +50,22 @@ describe('create', () => {
     }
   });
 
-  it('avoids the last word when every word is recent', () => {
-    const recent = [...ALL];
-    for (let seed = 1; seed <= 50; seed++) {
-      expect(hangman.create(seed, { recent }).word).not.toBe(recent.at(-1));
+  it('keeps long apart the repeats of a history that is never trimmed', () => {
+    const history: string[] = [];
+    for (let seed = 1; seed <= ALL.length * 4; seed++) {
+      const { word } = hangman.create(seed, { recent: history });
+      const last = history.lastIndexOf(word);
+      if (last >= 0) expect(history.length - last).toBeGreaterThan(ALL.length / 2);
+      history.push(word);
     }
+    expect(new Set(history.slice(0, ALL.length)).size).toBe(ALL.length);
+  });
+
+  it('chooses among several of the longest unused once all are used', () => {
+    const picked = new Set<string>();
+    for (let seed = 1; seed <= 500; seed++) picked.add(hangman.create(seed, { recent: ALL }).word);
+    expect(picked.size).toBeGreaterThan(20);
+    for (const word of picked) expect(ALL.indexOf(word)).toBeLessThan(ALL.length / 2);
   });
 
   it.each([null, { recent: 'cat' }, { recent: [1, null] }])('copes with options %j', (o) => {

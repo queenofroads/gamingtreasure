@@ -15,6 +15,21 @@ import {
 import { WORDS } from '../../src/games/treasure-word/words';
 import { createRandom } from '../../src/lib/random';
 
+/** Words that must never be accepted, written in ROT13 so the source does not spell them out. */
+const DENIED = `
+  penpxn cbbirf cbaprf cbaprq cbaprl abaprf abbxvr fgvssl fchaxl fynttl
+  onyyfl obavat pbpxrq fpebgn ihyinf ihyiny ihyine cravyr tbanqf ulzraf
+  pbaqbz sbaqyr tebcre rerpgf obbatn ovatuv obuhax ynfpne zrfgrr zhfgrr
+  zrgvsf wrjvrf cnlavz anaprf zbatbf uhaxrl uhaxvr cflpub fpuvmb whaxvr
+  enaqvr qlxbaf qlxvre ohsgvr enatnf pubpxb pubpbf sybbfl uvzobf gbggvr
+  zhagre jrravr jvravr gjvaxf jbbqvr gbbyvr oybjvr obaxrq cunyyv cravyy
+  cravny obyyvk onjqel obeqry qbkvrf chffyl ghfuvr yrpurq yrpurf fzbhpu
+  fzbhfr betvnf betvnp
+`
+  .trim()
+  .split(/\s+/)
+  .map((w) => w.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 84) % 26) + 97)));
+
 const engine = treasureWord(WORDS);
 const guess = (word: string): Move => ({ type: 'guess', word });
 const deal = (day = 1) => engine.create(0, { day });
@@ -40,6 +55,11 @@ describe('lists', () => {
     expect(WORDS.filter((w) => !/^[a-z]{6}$/.test(w))).toEqual([]);
     expect(new Set(WORDS).size).toBe(WORDS.length);
     expect(WORDS.length).toBeGreaterThan(20_000);
+  });
+
+  it('allows no slurs or sexual slang', () => {
+    const allowed = new Set(WORDS);
+    expect(DENIED.filter((w) => allowed.has(w))).toEqual([]);
   });
 
   it('is not in alphabetical order', () => {
@@ -110,10 +130,15 @@ describe('marks', () => {
 describe('play', () => {
   it('saves only the day and the guesses', () => {
     expect(deal(12)).toEqual({ day: 12, guesses: [] });
-    expect(engine.create(5, undefined)).toEqual({ day: 1, guesses: [] });
-    expect(engine.create(5, { day: 1.5 })).toEqual({ day: 1, guesses: [] });
     expect(JSON.stringify(play(deal(), wrong[0]!))).not.toContain(answer);
   });
+
+  it.each([undefined, null, {}, { day: '2' }, { day: 1.5 }, { day: NaN }, { day: Infinity }])(
+    'will not guess the day when the options are %j',
+    (options) => {
+      expect(() => engine.create(1, options)).toThrow(/whole number/);
+    },
+  );
 
   it.each(['zzzzzz', 'cat', 'PLANET', 'planets', ''])('refuses %j', (word) => {
     illegal(deal(), guess(word));

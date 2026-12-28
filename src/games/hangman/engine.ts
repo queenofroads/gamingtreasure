@@ -22,9 +22,15 @@ const ENTRIES = CATEGORIES.flatMap((c) => c.words.map((word) => ({ category: c.n
 function create(seed: number, options: unknown): HangmanState {
   const given = (options as { recent?: unknown } | null | undefined)?.recent;
   const recent: unknown[] = Array.isArray(given) ? given : [];
-  const used = new Set(recent);
-  let choices = ENTRIES.filter((e) => !used.has(e.word));
-  if (!choices.length) choices = ENTRIES.filter((e) => e.word !== recent.at(-1));
+  // Later entries overwrite earlier ones, leaving each word's latest use. -1 is never used.
+  const lastUse = new Map(recent.map((word, i) => [word, i]));
+  const age = (word: string) => lastUse.get(word) ?? -1;
+  let choices = ENTRIES.filter((e) => age(e.word) < 0);
+  if (!choices.length) {
+    // All have been played: take from the quarter left alone the longest.
+    const oldest = [...ENTRIES].sort((a, b) => age(a.word) - age(b.word));
+    choices = oldest.slice(0, Math.ceil(ENTRIES.length / 4));
+  }
   const { category, word } = choices[Math.floor(createRandom(seed)() * choices.length)]!;
   return { category, word, guesses: [] };
 }

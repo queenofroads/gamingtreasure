@@ -63,7 +63,11 @@ export function treasureWord(allowed: readonly string[]): Engine<TreasureWordSta
     version: 1,
     create(_seed, options) {
       const day = (options as { day?: unknown } | null | undefined)?.day;
-      return { day: Number.isSafeInteger(day) ? (day as number) : 1, guesses: [] };
+      // A default would hand out some other day's word, the launch puzzle included.
+      if (!Number.isSafeInteger(day)) {
+        throw new Error(`Treasure Word needs options.day as a whole number, not ${String(day)}`);
+      }
+      return { day: day as number, guesses: [] };
     },
     legalMoves: (s) =>
       result(s) === 'playing'
