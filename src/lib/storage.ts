@@ -3,7 +3,13 @@
  * Nothing here throws: storage may be blocked, full, missing (server build) or damaged.
  */
 
-export type LoadResult<T> = { status: 'ok'; data: T } | { status: 'none' } | { status: 'discarded' };
+export type LoadResult<T> =
+  | { status: 'ok'; data: T }
+  | { status: 'none' }
+  /** Damaged or from an older version, so it was removed. */
+  | { status: 'discarded' }
+  /** From a newer version of the site than this page, so it was left alone. */
+  | { status: 'newer' };
 
 type Stats = { played: number; won: number };
 
@@ -12,8 +18,11 @@ const gameKey = (slug: string) => `${GAME_PREFIX}${slug}`;
 const statsKey = (slug: string) => `gt:stats:${slug}`;
 const settingKey = (key: string) => `gt:setting:${key}`;
 
-/** Settings and statistics that could not be stored, as text. They last until the page is left. */
-const unstored = new Map<string, string>();
+/**
+ * Settings and statistics that could not be stored, as text, with what was stored at the time.
+ * They last until the page is left.
+ */
+const unstored = new Map<string, { text: string; over: string | null | undefined }>();
 /** The text of each saved game as this page last read or wrote it, null for none. */
 const lastSeen = new Map<string, string | null>();
 
@@ -44,13 +53,16 @@ function keep(key: string, value: unknown): void {
     return;
   }
   try {
-    unstored.set(key, JSON.stringify(value));
+    unstored.set(key, { text: JSON.stringify(value), over: look(key) });
   } catch {
     // It cannot be written as text, so it cannot be kept either.
   }
 }
-/** What could not be stored is newer than what is. */
-const recall = (key: string): string | null => unstored.get(key) ?? read(key);
+/** What could not be stored counts until another page stores something newer. */
+function recall(key: string): string | null {
+  const held = unstored.get(key);
+  return held && held.over === look(key) ? held.text : read(key);
+}
 
 function remove(key: string): void {
   try {
@@ -73,7 +85,18 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/**
+ * A page left open while the site is updated can meet saves it does not understand. They
+ * belong to a newer page, so this one must not load, replace or remove them.
+ */
+function isNewer(text: string | null | undefined, version: number): boolean {
+  const saved = parse(text ?? '');
+  return isObject(saved) && typeof saved.version === 'number' && saved.version > version;
+}
+
+/** False when the game could not be stored, or when a newer version of the site has a save. */
 export function saveGame<T>(slug: string, version: number, data: T): boolean {
+  if (isNewer(read(gameKey(slug)), version)) return false;
   const saved = write(gameKey(slug), { version, savedAt: Date.now(), data });
   if (saved) noteSave(slug);
   return saved;
@@ -91,16 +114,19 @@ function noteSave(slug: string): void {
  *
  * `onChange` runs only when the save differs from what this page last loaded, saved or cleared,
  * so never for its own writes, nor when storage is blocked or full. Call loadGame in it: 'none'
- * means that the game was finished, dropped or taken back to its first deal elsewhere.
+ * means that the game was finished, dropped or taken back to its first deal elsewhere. Saves
+ * from a newer `version` come and go unmentioned, as they were never this page's game.
  *
  * Start watching once the first game is on the table. Returns a function that stops.
  */
-export function watchSave(slug: string, onChange: () => void): () => void {
+export function watchSave(slug: string, version: number, onChange: () => void): () => void {
   noteSave(slug);
   const check = () => {
     const text = look(gameKey(slug));
-    if (text === undefined || text === (lastSeen.get(slug) ?? null)) return;
+    const before = lastSeen.get(slug) ?? null;
+    if (text === undefined || text === before) return;
     lastSeen.set(slug, text);
+    if (isNewer(text, version) || (text === null && isNewer(before, version))) return;
     onChange();
   };
   const onPageShow = (event: PageTransitionEvent) => event.persisted && check();
@@ -123,6 +149,7 @@ export function loadGame<T>(
   noteSave(slug);
   const text = read(gameKey(slug));
   if (text === null) return { status: 'none' };
+  if (isNewer(text, version)) return { status: 'newer' };
 
   const saved = parse(text);
   try {
@@ -132,11 +159,12 @@ export function loadGame<T>(
   } catch {
     // A validator that throws counts as failed validation.
   }
-  clearGame(slug);
+  clearGame(slug, version);
   return { status: 'discarded' };
 }
 
-export function clearGame(slug: string): void {
+export function clearGame(slug: string, version: number): void {
+  if (isNewer(read(gameKey(slug)), version)) return;
   remove(gameKey(slug));
   noteSave(slug);
 }

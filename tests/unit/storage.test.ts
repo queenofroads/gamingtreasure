@@ -72,7 +72,7 @@ describe('saved games', () => {
 
   it('clears a game', () => {
     saveGame('solitaire', 1, { score: 7 });
-    clearGame('solitaire');
+    clearGame('solitaire', 1);
     expect(loadGame('solitaire', 1, isData)).toEqual({ status: 'none' });
   });
 
@@ -95,6 +95,28 @@ describe('saved games', () => {
     expect(loadGame('solitaire', 1, boom)).toEqual({ status: 'discarded' });
     expect(store.getItem('gt:game:solitaire')).toBeNull();
   });
+});
+
+describe('a save from a newer version of the site', () => {
+  const NEWER = JSON.stringify({ version: 2, savedAt: 9, data: { shape: 'new' } });
+  beforeEach(() => store.setItem('gt:game:solitaire', NEWER));
+  afterEach(() => expect(store.getItem('gt:game:solitaire')).toBe(NEWER));
+
+  it('is reported and left alone by a load', () => {
+    expect(loadGame('solitaire', 1, isData)).toEqual({ status: 'newer' });
+  });
+  it('is not overwritten', () => {
+    expect(saveGame('solitaire', 1, { score: 7 })).toBe(false);
+  });
+  it('is not cleared', () => clearGame('solitaire', 1));
+  it('is still listed', () => expect(savedSlugs()).toEqual(['solitaire']));
+});
+
+it('a newer version may replace and clear an older save', () => {
+  saveGame('solitaire', 1, { score: 7 });
+  expect(saveGame('solitaire', 2, { score: 8 })).toBe(true);
+  clearGame('solitaire', 2);
+  expect(store.getItem('gt:game:solitaire')).toBeNull();
 });
 
 describe('savedSlugs', () => {
@@ -165,7 +187,7 @@ describe('settings', () => {
 function expectHarmless() {
   expect(saveGame('solitaire', 1, { score: 1 })).toBe(false);
   expect(loadGame('solitaire', 1, isData)).toEqual({ status: 'none' });
-  expect(() => clearGame('solitaire')).not.toThrow();
+  expect(() => clearGame('solitaire', 1)).not.toThrow();
   expect(savedSlugs()).toEqual([]);
   expect(getStats('solitaire')).toEqual({ played: 0, won: 0 });
   expect(recordResult('solitaire', true)).toEqual({ played: 1, won: 1 });
@@ -225,6 +247,23 @@ describe('unavailable storage', () => {
     // Nothing is held back any more, so a change made in another tab counts.
     store.setItem('gt:setting:draw', '3');
     expect(getSetting('draw', 1)).toBe(3);
+  });
+
+  it('prefers what another page has stored since a write failed', () => {
+    setSetting('draw', 1);
+    recordResult('solitaire', false);
+    const setItem = store.setItem;
+    store.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    setSetting('draw', 3);
+    recordResult('solitaire', false);
+    store.setItem = setItem;
+    store.setItem('gt:stats:solitaire', JSON.stringify({ played: 9, won: 4 }));
+    store.setItem('gt:setting:draw', '1 ');
+    expect(getStats('solitaire')).toEqual({ played: 9, won: 4 });
+    expect(recordResult('solitaire', false)).toEqual({ played: 10, won: 4 });
+    expect(getSetting('draw', 3)).toBe(1);
   });
 
   it('returns false for data that cannot be serialised', () => {

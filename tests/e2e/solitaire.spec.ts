@@ -380,7 +380,7 @@ test('a reload brings the game back', async ({ page }) => {
 
 for (const [kind, text] of [
   ['is not JSON', 'junk'],
-  ['comes from another version', JSON.stringify({ version: 99, savedAt: 1, data: nearlyWon() })],
+  ['comes from an older version', JSON.stringify({ version: 0, savedAt: 1, data: nearlyWon() })],
   ['is missing cards', JSON.stringify({ version: 1, savedAt: 1, data: { ...nearlyWon(), tableau: [[], [], [], [], [], [], []] } })],
 ] as const) {
   test(`a save that ${kind} gives a message and a fresh deal`, async ({ page }) => {
@@ -696,6 +696,79 @@ test('a game open in two tabs is counted once when it is won', async ({ page, co
   expect(await stored(page, STATS)).toEqual({ played: 1, won: 1 });
   expect(await stored(page, SAVE)).toBeNull();
   await expect(other.getByRole('heading', { name: 'You found the treasure!' })).toBeVisible();
+});
+
+test.describe('a save from a newer version of the site', () => {
+  const NEWER = JSON.stringify({ version: 2, savedAt: 9, data: { shape: 'new' } });
+  const saved = (page: Page) => page.evaluate((key) => localStorage.getItem(key), SAVE);
+  /** Written by a second tab, so this one hears of it. */
+  const saveNewer = async (page: Page) => {
+    const other = await page.context().newPage();
+    await other.goto('/');
+    await other.evaluate(([key, text]) => localStorage.setItem(key!, text!), [SAVE, NEWER]);
+    await comeBack(page);
+    return other;
+  };
+
+  test('is left alone by an open tab, which keeps its table and plays on', async ({ page }) => {
+    await open(page);
+    await stock(page).click();
+    await stock(page).click();
+    await settled(page);
+    const before = await layout(page);
+    const other = await saveNewer(page);
+    await page.waitForTimeout(200);
+    expect(await layout(page)).toEqual(before);
+
+    await button(page, 'Undo').click();
+    await expect(stock(page)).toHaveAccessibleName(/23 cards/);
+    await button(page, 'Undo').click();
+    await stock(page).click();
+    expect(await saved(page)).toBe(NEWER);
+    await button(page, 'New game').click();
+    await button(page, 'Deal a new one').click();
+    await expect(stock(page)).toHaveAccessibleName(/24 cards/);
+    await stock(page).click();
+    expect(await saved(page)).toBe(NEWER);
+
+    // The newer game ends. It was never this table's game, which can be saved again.
+    await other.evaluate((key) => localStorage.removeItem(key), SAVE);
+    await page.waitForTimeout(200);
+    await expect(stock(page)).toHaveAccessibleName(/23 cards/);
+    await stock(page).click();
+    expect((await stored(page, SAVE)).data.moves).toBe(2);
+  });
+
+  test('is left alone by a win', async ({ page }) => {
+    await seedState(page, nearlyWon());
+    await page.goto('/solitaire');
+    await button(page, 'Finish').waitFor();
+    await saveNewer(page);
+    await button(page, 'Finish').click();
+    await expect(page.getByRole('heading', { name: 'You found the treasure!' })).toBeVisible();
+    expect(await saved(page)).toBe(NEWER);
+    expect(await stored(page, STATS)).toEqual({ played: 1, won: 1 });
+    await button(page, 'Play again').click();
+    await stock(page).click();
+    expect(await saved(page)).toBe(NEWER);
+  });
+
+  test('is left alone by the homepage and by a fresh visit, which says so and can be played', async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+    await seedSave(page, NEWER);
+    await page.goto('/');
+    await page.getByRole('region', { name: 'Continue playing' }).getByRole('link', { name: 'Solitaire' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      "This page is out of date and can't open your saved game. Reload to try again. Games played here won't be saved.",
+    );
+    await expect(stock(page)).toHaveAccessibleName(/24 cards/);
+    await stock(page).click();
+    await expect(stock(page)).toHaveAccessibleName(/23 cards/);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(await saved(page)).toBe(NEWER);
+    expect(errors).toEqual([]);
+  });
 });
 
 test('the table fits the screen without scrolling', async ({ page, isMobile }) => {

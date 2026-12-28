@@ -10,6 +10,7 @@ import {
   saveGame,
   setSetting,
   watchSave,
+  type LoadResult,
 } from '../../lib/storage';
 import { beginDrag, type Drag, type Offset } from './drag';
 import {
@@ -31,6 +32,13 @@ const DRAW_SETTING = 'solitaire:draw';
 const DOUBLE_TAP = 400;
 const FINISH_STEP = 75;
 
+/** Shown when a save was found but this page cannot play it. */
+const NOTICES: Partial<Record<LoadResult<unknown>['status'], string>> = {
+  discarded: "Your old game couldn't be opened, so here's a fresh deal.",
+  newer:
+    "This page is out of date and can't open your saved game. Reload to try again. Games played here won't be saved.",
+};
+
 type Selection = { from: Pile; count: number };
 type DrawCount = 1 | 3;
 
@@ -40,8 +48,8 @@ interface View {
   past: SolitaireState[];
   selection: Selection | null;
   finishing: boolean;
-  /** An unreadable save was thrown away. */
-  discarded: boolean;
+  /** The save could not be used, and this says why. Gone after the first move. */
+  notice: string | null;
   /** Set once the game is won. */
   stats: { played: number; won: number } | null;
 }
@@ -79,7 +87,7 @@ const fresh = (seed: number): View => ({
   past: [],
   selection: null,
   finishing: false,
-  discarded: false,
+  notice: null,
   stats: null,
 });
 
@@ -90,7 +98,7 @@ function firstView(): { view: View; dealt: boolean } {
   if (saved.status === 'ok' && solitaire.result(saved.data) === 'playing') {
     return { view: { ...fresh(0), state: saved.data }, dealt: false };
   }
-  return { view: { ...fresh(anySeed()), discarded: saved.status === 'discarded' }, dealt: true };
+  return { view: { ...fresh(anySeed()), notice: NOTICES[saved.status] ?? null }, dealt: true };
 }
 
 /** Where the selected cards may go. */
@@ -156,7 +164,7 @@ export default function Table() {
       else if (live.current?.selection) show({ selection: null });
     };
     document.addEventListener('keydown', onKey);
-    const unwatch = watchSave(SLUG, pickUp);
+    const unwatch = watchSave(SLUG, solitaire.version, pickUp);
     return () => {
       unwatch();
       resized.disconnect();
@@ -198,7 +206,7 @@ export default function Table() {
     forgetSeed();
     live.current = newer
       ? { ...fresh(0), state: newer }
-      : { ...fresh(anySeed()), discarded: saved.status === 'discarded' };
+      : { ...fresh(anySeed()), notice: NOTICES[saved.status] ?? null };
     setView(live.current);
     // It asks about the game that has just gone.
     setDialog((open) => (open?.kind === 'new' ? null : open));
@@ -225,13 +233,13 @@ export default function Table() {
       }
     }
     const won = solitaire.result(next) === 'won';
-    if (won) clearGame(SLUG);
+    if (won) clearGame(SLUG, solitaire.version);
     else saveGame(SLUG, solitaire.version, next);
     show({
       state: next,
       past: won ? [] : [...past, state],
       selection: null,
-      discarded: false,
+      notice: null,
       ...(won && { finishing: false, stats: recordResult(SLUG, true) }),
     });
     say(won ? 'You won.' : describe(state, move, next));
@@ -245,7 +253,7 @@ export default function Table() {
     if (!state) return;
     drag.current?.cancel();
     // An untouched deal is not a game to come back to.
-    if (state.moves === 0) clearGame(SLUG);
+    if (state.moves === 0) clearGame(SLUG, solitaire.version);
     else saveGame(SLUG, solitaire.version, state);
     show({ state, past: past.slice(0, -1), selection: null });
     say('Move undone.');
@@ -256,7 +264,7 @@ export default function Table() {
     drag.current?.cancel();
     if (state.moves > 0) {
       if (!stats) recordResult(SLUG, false);
-      clearGame(SLUG);
+      clearGame(SLUG, solitaire.version);
     }
     forgetSeed();
     motion.current = { deal: true };
@@ -581,8 +589,10 @@ export default function Table() {
           (state?.tableau ?? [[], [], [], [], [], [], []]).map(column)
         )}
 
-        {view?.discarded && (
-          <p class="notice" role="alert">Your old game couldn't be opened, so here's a fresh deal.</p>
+        {view?.notice && (
+          <p class="notice" role="alert">
+            {view.notice}
+          </p>
         )}
       </div>
 
