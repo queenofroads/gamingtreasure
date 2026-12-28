@@ -39,6 +39,8 @@ const DENIED = `
   ehzcbf evgneq funegf fuzbpx fuzhpx fubhfr fxbyyl fjvirq fjvirf fghqyl
   gnhvjv gbyyvr ghfurf gjrexf gvgzna gvgzra genzcl ghccrq hgrehf irarel
   jnmbbf jrrjrr jrrvat jvyyrl jvabrf mnzobf mvtnaf
+  wnpxfl pubynf tbbyrl zreqrf jvqqyr fpuvml tvnbhe wrffvr rssvat ontavb
+  pnyyrg dhrlaf dhrral srgvpu pbbgre tnlqne qvcfbf abbare
 `
   .trim()
   .split(/\s+/)
