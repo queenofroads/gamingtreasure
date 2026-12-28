@@ -26,6 +26,7 @@ const position = (p: {
   under?: string[] | 'rest';
   turn?: number;
   passes?: number;
+  reshuffles?: number;
 }): CrazyEightsState => {
   const stock = p.stock ?? [];
   const under = p.under ?? (stock === 'rest' ? [] : 'rest');
@@ -44,7 +45,7 @@ const position = (p: {
     turn: p.turn ?? 0,
     passes: p.passes ?? 0,
     seed: 1,
-    reshuffles: 0,
+    reshuffles: p.reshuffles ?? 0,
   };
 };
 /** Puts the leftover cards in a third hand so that the stock and discards can be exact. */
@@ -192,14 +193,33 @@ describe('drawing', () => {
     expect(crazyEights.apply(JSON.parse(JSON.stringify(s)), draw)).toEqual(next);
   });
 
-  it('shuffles differently for another seed and for the next refill', () => {
+  it('shuffles differently for another seed', () => {
     const under = fullDeck()
       .filter((c) => c.suit === 'D' && c.rank !== 8)
       .map((c) => c.id);
     const s = position({ hands: [['S2'], ['C3']], top: 'H4', under, stock: [] });
     const order = (t: CrazyEightsState) => ids(crazyEights.apply(t, draw).stock);
     expect(order({ ...s, seed: 2 })).not.toEqual(order(s));
-    expect(order({ ...s, reshuffles: 1 })).not.toEqual(order(s));
+  });
+
+  it('refills only once, so a person who cannot play then passes', () => {
+    const under = ['D5', 'D6', 'D7'];
+    let s = position({ hands: [['S2'], ['C3']], top: 'H4', under, stock: [] });
+    for (let i = 0; i < under.length; i++) s = crazyEights.apply(s, draw);
+    // The stock has run out a second time, with cards under the top discard once more.
+    expect(s.stock).toEqual([]);
+    const again = { ...s, discard: cards('D9', 'D10', 'H4'), hands: [cards('S2'), cards('C3')] };
+    expect(crazyEights.legalMoves(again)).toEqual([pass]);
+    illegal(again, draw);
+    const next = crazyEights.apply(again, pass);
+    expect(next.reshuffles).toBe(1);
+    expect(next.discard).toEqual(again.discard);
+    expect(next.turn).toBe(1);
+  });
+
+  it('still draws what is left of the refilled stock', () => {
+    const s = position({ hands: [['S2'], ['C3']], top: 'H4', stock: ['D5'], reshuffles: 1 });
+    expect(crazyEights.legalMoves(s)).toEqual([draw]);
   });
 
   it('passes when nothing is left to draw', () => {
@@ -251,6 +271,19 @@ describe('ending', () => {
     illegal(done, pass);
   });
 
+  it('scores the round when everyone passes after the one refill', () => {
+    const s = position({
+      hands: [['S9'], ['C3']],
+      top: 'H4',
+      stock: [],
+      under: ['D5', 'D6'],
+      reshuffles: 1,
+    });
+    const done = passAll(s);
+    expect(crazyEights.outcome(done)).toEqual({ winners: [1] });
+    expect(crazyEights.result(done)).toBe('lost');
+  });
+
   it('shares a tie', () => {
     const two = position({ hands: [['S2'], ['C2']], top: 'H4', under: [], stock: [] });
     const done = passAll(two);
@@ -278,9 +311,11 @@ describe('viewFor', () => {
       suit: 'H',
       stockSize: 2,
       played: cards('H4', 'C8'),
+      canRefill: true,
       turn: 2,
       passes: 0,
     });
+    expect(viewFor({ ...s, reshuffles: 1 }, 1).canRefill).toBe(false);
     const text = JSON.stringify(viewFor(s, 1));
     for (const hidden of ['S2', 'S3', 'D4', 'D5', 'D6', 'H9', 'H10']) {
       expect(text).not.toContain(`"${hidden}"`);
@@ -317,13 +352,14 @@ describe('bot', () => {
     expect(choose(s)).toEqual(play('C8', 'D'));
   });
 
-  it('varies the suit it names once hardly any cards are left to draw', () => {
-    // Always naming the favourite suit can leave four bots swapping the eights for ever.
-    const s = exhausted([['C8', 'D2', 'D5', 'S3'], ['C3', 'C4']], 'H4');
-    const named = new Set(
-      Array.from({ length: 40 }, (_, seed) => (choose(s, seed) as { suit: Suit }).suit),
-    );
-    expect(named.size).toBeGreaterThan(1);
+  it('names the suit of its one other card', () => {
+    for (const other of ['D2', 'S3', 'C5']) {
+      const hand = ['C8', other];
+      const made = choose(position({ hands: [hand, ['C3', 'C4']], top: 'H4', stock: 'rest' }));
+      expect(made).toEqual(play('C8', other[0] as Suit));
+    }
+    const late = exhausted([['C8', 'D2'], ['C3', 'C4']], 'H4');
+    for (let seed = 1; seed <= 20; seed++) expect(choose(late, seed)).toEqual(play('C8', 'D'));
   });
 
   it('gives the only legal move', () => {
@@ -334,24 +370,30 @@ describe('bot', () => {
     );
   });
 
-  it('finishes many full games with 1, 2 and 3 bots, always with a legal move', () => {
-    let refills = 0;
-    for (let seed = 1; seed <= 300; seed++) {
-      const bots = 1 + (seed % 3);
-      const random = createRandom(seed);
-      let s = deepFreeze(deal(seed, bots));
-      for (let step = 0; !crazyEights.outcome(s); step++) {
-        const view = viewFor(s, s.turn);
-        const m = chooseMove(view, 'normal', random);
-        const next = crazyEights.apply(s, m);
-        if (next === s || step > 2000) throw new Error(`seed ${seed}, step ${step}: ${JSON.stringify(m)}`);
-        s = deepFreeze(next);
+  it.each([1, 2, 3])(
+    'ends every game within 400 moves with %i bots, always with a legal move',
+    (bots) => {
+      let refills = 0;
+      for (let seed = 1; seed <= 700; seed++) {
+        const random = createRandom(seed);
+        let s = deepFreeze(deal(seed, bots));
+        for (let step = 0; !crazyEights.outcome(s); step++) {
+          if (step === 400) throw new Error(`seed ${seed}: still going after 400 moves`);
+          const m = chooseMove(viewFor(s, s.turn), 'normal', random);
+          const next = crazyEights.apply(s, m);
+          if (next === s) throw new Error(`seed ${seed}, step ${step}: ${JSON.stringify(m)}`);
+          s = deepFreeze(next);
+        }
+        expect(s.reshuffles).toBeLessThanOrEqual(1);
+        refills += s.reshuffles;
+        if (!isCrazyEightsState(JSON.parse(JSON.stringify(s)))) {
+          throw new Error(`seed ${seed}: rejected`);
+        }
       }
-      refills += s.reshuffles;
-      if (!isCrazyEightsState(JSON.parse(JSON.stringify(s)))) throw new Error(`seed ${seed}: rejected`);
-    }
-    expect(refills).toBeGreaterThan(0);
-  }, 30_000);
+      expect(refills).toBeGreaterThan(0);
+    },
+    30_000,
+  );
 
   it('gives the same move for the same view and seed', () => {
     const s = deal(12, 3);
@@ -424,6 +466,7 @@ describe('isCrazyEightsState', () => {
     ['two empty hands', (s) => s.stock.push(...s.hands[0].splice(0), ...s.hands[1].splice(0))],
     ['a seed as text', (s) => (s.seed = '3')],
     ['negative reshuffles', (s) => (s.reshuffles = -1)],
+    ['a second refill', (s) => (s.reshuffles = 2)],
   ])('rejects %s', (_, change) => {
     const s = saved();
     change(s);

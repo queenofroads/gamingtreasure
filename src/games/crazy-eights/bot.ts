@@ -2,8 +2,6 @@ import { type DeckCard, type Suit } from '../cards';
 import type { BotLevel } from '../types';
 import { handValue, movesFor, type CrazyEightsView, type Move } from './engine';
 
-const FEW_CARDS = 8;
-
 /**
  * One sensible level; `level` is accepted so every bot has the same signature.
  * It keeps eights back, sheds costly cards and steers towards the suit it holds most of.
@@ -11,9 +9,6 @@ const FEW_CARDS = 8;
 export function chooseMove(view: CrazyEightsView, _level: BotLevel, random: () => number): Move {
   // With no card to play this is the single draw or pass.
   const moves = movesFor(view);
-  // With almost every card held, always naming the favourite suit can lock the table into
-  // passing the eights round for ever, so then any suit will do.
-  const stalling = view.stockSize + view.played.length <= FEW_CARDS;
 
   const score = (m: Move): number => {
     if (m.type !== 'play') return 0;
@@ -22,7 +17,6 @@ export function chooseMove(view: CrazyEightsView, _level: BotLevel, random: () =
     if (!rest.length) return Infinity;
     // An eight is worth keeping until the hand is almost gone.
     const eight = card.rank === 8 && rest.length > 1 ? -1000 : 0;
-    if (stalling && m.suit) return eight;
     const suit: Suit = m.suit ?? card.suit;
     // Eights follow any suit, so they say nothing about which suit to steer towards.
     const held = rest.filter((c) => c.rank !== 8 && c.suit === suit).length;

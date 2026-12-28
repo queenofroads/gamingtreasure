@@ -23,8 +23,9 @@ export interface CrazyEightsState {
   turn: number;
   /** Passes in a row. As many as there are seats ends the game. */
   passes: number;
-  /** With `reshuffles`, fixes the order of every refilled stock. */
+  /** Fixes the order of the refilled stock. */
   seed: number;
+  /** An empty stock is refilled once per round, so this is 0 or 1. */
   reshuffles: number;
 }
 
@@ -37,6 +38,8 @@ export interface CrazyEightsView {
   top: DeckCard;
   suit: Suit;
   stockSize: number;
+  /** True while the one refill of the stock is still to come. */
+  canRefill: boolean;
   /** The discard pile, oldest first. Cards shuffled back into the stock are no longer in it. */
   played: DeckCard[];
   turn: number;
@@ -88,11 +91,14 @@ function winners(s: CrazyEightsState): number[] | null {
   return values.flatMap((v, seat) => (v === lowest ? [seat] : []));
 }
 
-const canDraw = (stockSize: number, discardSize: number) => stockSize > 0 || discardSize > 1;
+const REFILLS = 1;
+
+const canDraw = (stockSize: number, discardSize: number, canRefill: boolean) =>
+  stockSize > 0 || (canRefill && discardSize > 1);
 
 /** The moves open to a hand, from nothing but what its holder can see. */
 export function movesFor(
-  view: Pick<CrazyEightsView, 'hand' | 'top' | 'suit' | 'stockSize' | 'played'>,
+  view: Pick<CrazyEightsView, 'hand' | 'top' | 'suit' | 'stockSize' | 'played' | 'canRefill'>,
 ): Move[] {
   const moves = view.hand
     .filter((c) => isPlayable(c, view.top, view.suit))
@@ -102,7 +108,7 @@ export function movesFor(
         : [{ type: 'play', card: c.id }],
     );
   if (moves.length) return moves;
-  return [{ type: canDraw(view.stockSize, view.played.length) ? 'draw' : 'pass' }];
+  return [{ type: canDraw(view.stockSize, view.played.length, view.canRefill) ? 'draw' : 'pass' }];
 }
 
 function legalMoves(s: CrazyEightsState): Move[] {
@@ -112,6 +118,7 @@ function legalMoves(s: CrazyEightsState): Move[] {
     top: top(s),
     suit: s.suit,
     stockSize: s.stock.length,
+    canRefill: s.reshuffles < REFILLS,
     played: s.discard,
   });
 }
@@ -132,7 +139,8 @@ function apply(s: CrazyEightsState, m: Move): CrazyEightsState {
   if (m.type === 'draw') {
     let { stock, discard, reshuffles } = s;
     if (!stock.length) {
-      const mixed = (s.seed ^ Math.imul(reshuffles + 1, 0x9e3779b9)) >>> 0;
+      // Mixed so that the refill does not repeat the order of the deal.
+      const mixed = (s.seed ^ 0x9e3779b9) >>> 0;
       stock = shuffle(discard.slice(0, -1), createRandom(mixed));
       discard = [top(s)];
       reshuffles++;
@@ -187,6 +195,7 @@ export function viewFor(s: CrazyEightsState, seat: number): CrazyEightsView {
     top: top(s),
     suit: s.suit,
     stockSize: s.stock.length,
+    canRefill: s.reshuffles < REFILLS,
     played: [...s.discard],
     turn: s.turn,
     passes: s.passes,
@@ -222,6 +231,7 @@ export function isCrazyEightsState(d: unknown): d is CrazyEightsState {
   if (![turn, passes, seed, reshuffles].every(isCount)) return false;
   const seats = hands.length;
   if ((turn as number) >= seats || (passes as number) > seats) return false;
+  if ((reshuffles as number) > REFILLS) return false;
 
   const cards = [...(hands as DeckCard[][]).flat(), ...stock, ...discard];
   if (cards.length !== CARDS || new Set(cards.map((c) => c.id)).size !== CARDS) return false;
@@ -231,5 +241,6 @@ export function isCrazyEightsState(d: unknown): d is CrazyEightsState {
   const empty = (hands as DeckCard[][]).filter((h) => !h.length).length;
   if (empty > 1) return false;
   // Passing happens only with nothing to draw, and ends any chance of going out.
-  return passes === 0 || (empty === 0 && !canDraw(stock.length, discard.length));
+  const refill = (reshuffles as number) < REFILLS;
+  return passes === 0 || (empty === 0 && !canDraw(stock.length, discard.length, refill));
 }
