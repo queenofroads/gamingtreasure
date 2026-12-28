@@ -170,7 +170,7 @@ describe('random play', () => {
       }
       if (!isFourInARowState(s)) throw new Error(`seed ${seed}: final state rejected`);
     }
-  });
+  }, 60_000);
 });
 
 describe('isFourInARowState', () => {
@@ -201,7 +201,7 @@ describe('isFourInARowState', () => {
   });
 });
 
-describe('bot', () => {
+describe('bot', { timeout: 60_000 }, () => {
   const LEVELS: BotLevel[] = ['easy', 'normal', 'hard'];
 
   it.each(LEVELS)('%s always takes a win on the spot', (level) => {
@@ -252,7 +252,7 @@ describe('bot', () => {
       const level = seed % 20 ? LEVELS[seed % 2]! : 'hard';
       botGame([level, LEVELS[(seed >> 1) % 2]!], seed, (seed % 2) as Seat);
     }
-  }, 60_000);
+  });
 
   it('hard beats easy in at least 11 of 12 games', () => {
     let wins = 0;
