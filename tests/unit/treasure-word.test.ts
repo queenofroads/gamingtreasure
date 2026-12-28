@@ -25,6 +25,20 @@ const DENIED = `
   zhagre jrravr jvravr gjvaxf jbbqvr gbbyvr oybjvr obaxrq cunyyv cravyy
   cravny obyyvk onjqel obeqry qbkvrf chffyl ghfuvr yrpurq yrpurf fzbhpu
   fzbhfr betvnf betvnp
+  wrjvat xnsvef grfgvf nefvat enhapu cevncv erpgny onqnff nefvre nefvab
+  onaghf obfpur ohpxen ohfujn pubpub pubybf pbbmrf pbbgpu phaqhz qvxvre
+  qbbqbb qbhpur pybnpn preivk nerbyn sntvaf synghf sbhgen sbhger sbbgen
+  shaqvr tnqwrf tnhwrf tbetvb tbetvn tnvwva tvzcrq tvccrq tvccre tvccbf
+  tvgnab tvgnan tbvrfg sevtrf svtwnz shgmrq shgmrf thafry urvavr ubggvr
+  vaprfg wnkvrf wnmmob wrzvzn wbpxbf yvovqb yvatnz yvatnf yhrgvp urecrf
+  ynovhz wvyyrg znzzvr znzvrf znzmre zbzmre zbzfre znzznr zrnghf zbssvr
+  zbatbr zbatrq zbbyrl zhgunf anabbx aryyvr ahovyr ahgwbo ahggre alzcun
+  cnvavz cnxrun cnyntv cncvfz cncvfu cncvfg cnguvp crrvat craavf cujbnu
+  cujbne cvqqyr cvaxbf zmhath cvfurq cvfure cvfurf cbrcby cbatbf cbbvat
+  cbburq cbbgrq cbbapr cbcrel cbcvfu chanav cltnyf dhrnaf erqyrt ebbsvr
+  ehzcbf evgneq funegf fuzbpx fuzhpx fubhfr fxbyyl fjvirq fjvirf fghqyl
+  gnhvjv gbyyvr ghfurf gjrexf gvgzna gvgzra genzcl ghccrq hgrehf irarel
+  jnmbbf jrrjrr jrrvat jvyyrl jvabrf mnzobf mvtnaf
 `
   .trim()
   .split(/\s+/)
