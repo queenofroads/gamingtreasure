@@ -109,9 +109,9 @@ export function card(place: Place, rank: string, name: Suit): string {
 export function playCard(rank: string, name: Suit): string {
   const label = (size: number, y: number) =>
     `<text x="-43" y="${y}" font-size="${size}" ${rank === '10' ? 'letter-spacing="-2"' : ''} fill="${suitColour(name)}">${rank}</text>`;
-  const x = rank === '10' ? -4 : -13;
+  const x = rank === '10' ? 0 : -10;
   return cardFront(
-    `<g transform="translate(0 8) scale(.84)">${face(rank, name)}</g>${label(27, -46)}${suit(name, x, -55, 19)}<g transform="rotate(180)">${label(20, -50)}</g>`,
+    `<g transform="translate(0 8) scale(.84)">${face(rank, name)}</g>${label(25, -49)}${suit(name, x, -57.5, 19)}<g transform="rotate(180)">${label(20, -50)}</g>`,
   );
 }
 

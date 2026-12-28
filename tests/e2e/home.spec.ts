@@ -66,6 +66,23 @@ test('a search with no match says so and can be reset', async ({ page }) => {
   await expect(page.getByText('No treasure under that name.')).toHaveCount(0);
 });
 
+test('screen readers hear the count, the message when nothing matches, and the return to all games', async ({ page }) => {
+  await page.goto('/');
+  await expect(search(page)).toBeEnabled();
+  const status = page.getByRole('status');
+  await expect(status).toHaveText('');
+  await search(page).fill('klondike');
+  await expect(status).toHaveText('1 of 12 games shown');
+  await search(page).fill('zzz');
+  await expect(status).toHaveText('No treasure under that name.');
+  await page.getByRole('button', { name: 'Show all games' }).click();
+  await expect(status).toHaveText('All 12 games shown');
+  await page.getByRole('button', { name: 'Board', exact: true }).click();
+  await expect(status).toHaveText('3 of 12 games shown');
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(status).toHaveText('All 12 games shown');
+});
+
 test('Continue playing is hidden without a save', async ({ page }) => {
   await page.goto('/');
   await expect(search(page)).toBeEnabled();
@@ -149,6 +166,8 @@ test('nothing is requested from another address', async ({ page, baseURL }) => {
   await page.goto('/');
   await search(page).fill('chess');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForLoadState('networkidle');
+  await page.goto('/nowhere');
   await page.waitForLoadState('networkidle');
 
   expect(requested.length).toBeGreaterThan(1);

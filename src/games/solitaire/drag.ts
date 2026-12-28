@@ -8,9 +8,14 @@ export interface Offset {
   y: number;
 }
 
+interface Piles {
+  open: HTMLElement[];
+  shut: HTMLElement[];
+}
+
 interface Handlers {
-  /** The press became a drag. Returns the piles the cards may be dropped on. */
-  onLift: () => HTMLElement[];
+  /** The press became a drag. Returns the piles that would take the cards, and those that would not. */
+  onLift: () => Piles;
   /**
    * Always called once. `lifted` is false for a press that never became a drag, and
    * `held` is true when the drag was called off with the finger or button still down.
@@ -30,9 +35,12 @@ export interface Drag {
 
 type Zone = { left: number; right: number; top: number; bottom: number };
 
+const overlapAcross = (card: DOMRect, zone: Zone) =>
+  Math.min(card.right, zone.right) - Math.max(card.left, zone.left);
+
 /** How much of the card lies inside the zone, in square pixels. */
 function covered(card: DOMRect, zone: Zone): number {
-  const width = Math.min(card.right, zone.right) - Math.max(card.left, zone.left);
+  const width = overlapAcross(card, zone);
   const height = Math.min(card.bottom, zone.bottom) - Math.max(card.top, zone.top);
   return Math.max(0, width) * Math.max(0, height);
 }
@@ -40,13 +48,14 @@ function covered(card: DOMRect, zone: Zone): number {
 /**
  * The legal pile that the card covers most, so a sloppy drop still counts. Null when it
  * covers its old place at least as much: home gets no slack sideways, so a drop just
- * short of halfway already reaches the next pile.
+ * short of halfway already reaches the next pile. Null too when the card lies mostly on a
+ * pile that will not take it, as that is where it was aimed.
  */
-function nearest(card: DOMRect, piles: HTMLElement[], home: Zone): HTMLElement | null {
+function nearest(card: DOMRect, { open, shut }: Piles, home: Zone): HTMLElement | null {
   const slack = card.width * 0.2;
   let best: HTMLElement | null = null;
   let most = covered(card, { ...home, top: home.top - slack, bottom: home.bottom + slack });
-  for (const pile of piles) {
+  for (const pile of open) {
     const r = pile.getBoundingClientRect();
     const area = covered(card, {
       left: r.left - slack,
@@ -59,7 +68,14 @@ function nearest(card: DOMRect, piles: HTMLElement[], home: Zone): HTMLElement |
       best = pile;
     }
   }
-  return best;
+  if (!best) return null;
+  const onBest = covered(card, best.getBoundingClientRect());
+  const refused = shut.some((pile) => {
+    const r = pile.getBoundingClientRect();
+    // The rows sit close together, so a drop on one can also reach into the other.
+    return overlapAcross(card, r) > card.width / 2 && covered(card, r) > onBest;
+  });
+  return refused ? null : best;
 }
 
 /** `source` is the pile the cards are lifted from. */
@@ -72,7 +88,7 @@ export function beginDrag(
   const offset: Offset = { x: 0, y: 0 };
   let lifted = false;
   let done = false;
-  let piles: HTMLElement[] = [];
+  let piles: Piles = { open: [], shut: [] };
   /** Where the first card lay in its pile, from the pile's left edge. */
   let homeLeft = 0;
   let over: HTMLElement | null = null;

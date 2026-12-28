@@ -23,10 +23,16 @@ export default function GameBrowser({ children }: { children?: ComponentChildren
   const [saved, setSaved] = useState<GameInfo[]>([]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  /** Nothing is announced until the visitor has narrowed the list. */
+  const [narrowed, setNarrowed] = useState(false);
   const searchBox = useRef<HTMLInputElement>(null);
   const tiles = useRef<HTMLDivElement>(null);
 
   const found = searchGames(query, filter);
+  const count =
+    found.length === GAMES.length
+      ? `All ${GAMES.length} games shown`
+      : `${found.length} of ${GAMES.length} games shown`;
 
   useLayoutEffect(() => {
     const refresh = () => setSaved(savedGames());
@@ -47,6 +53,10 @@ export default function GameBrowser({ children }: { children?: ComponentChildren
     tiles.current?.querySelectorAll<HTMLElement>('[data-slug]').forEach((tile) => {
       tile.hidden = !slugs.has(tile.dataset.slug!);
     });
+  }, [query, filter]);
+
+  useEffect(() => {
+    if (query || filter !== 'all') setNarrowed(true);
   }, [query, filter]);
 
   function showAll() {
@@ -107,17 +117,18 @@ export default function GameBrowser({ children }: { children?: ComponentChildren
       </div>
 
       {found.length > 0 && <h2>{FILTERS.find(({ value }) => value === filter)!.heading}</h2>}
-      <p class="visually-hidden" role="status">
-        {query || filter !== 'all' ? `${found.length} of ${GAMES.length} games shown` : ''}
-      </p>
+      <div role="status">
+        {found.length === 0 ? (
+          <p class="nothing">No treasure under that name.</p>
+        ) : (
+          <p class="visually-hidden">{narrowed && count}</p>
+        )}
+      </div>
       <div ref={tiles}>{children}</div>
       {found.length === 0 && (
-        <div class="empty">
-          <p>No treasure under that name.</p>
-          <button type="button" class="button gold" onClick={showAll}>
-            Show all games
-          </button>
-        </div>
+        <button type="button" class="button gold show-all" onClick={showAll}>
+          Show all games
+        </button>
       )}
     </>
   );

@@ -338,9 +338,12 @@ export default function Table() {
       onLift: () => {
         show({ selection });
         const legal = new Set(destinations(live.current!.state, selection).map(pileId));
-        return [...board.current!.querySelectorAll<HTMLElement>('[data-pile]')].filter((el) =>
-          legal.has(el.dataset.pile!),
-        );
+        const piles = [...board.current!.querySelectorAll<HTMLElement>('[data-pile], [data-stock]')];
+        const takes = (el: HTMLElement) => legal.has(el.dataset.pile ?? '');
+        return {
+          open: piles.filter(takes),
+          shut: piles.filter((el) => !takes(el) && el !== source),
+        };
       },
       onEnd: ({ lifted, held, pile: target, offset }) => {
         drag.current = null;

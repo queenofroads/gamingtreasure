@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import type { PlayingCard, SolitaireState, Suit } from '../../src/games/solitaire/engine';
+import { card, nearlyWon, seedSave, seedState, tallColumn } from './boards';
 
 /**
  * Seed 10 deals these face-up cards, left to right: 7S 6C 10H 7H 8S JH 9S.
@@ -29,7 +29,7 @@ const stored = (page: Page, key: string) =>
 
 async function open(page: Page, path = DEAL) {
   await page.goto(path);
-  await expect(page.locator('[data-pile="tableau-6"] [data-card]')).not.toHaveCount(0);
+  await expect(page.locator('[data-pile^="tableau"] [data-card]')).not.toHaveCount(0);
   await settled(page);
 }
 
@@ -51,54 +51,6 @@ async function drag(page: Page, from: Locator, to: Locator, drop = true) {
   await page.mouse.move(b.x, b.y, { steps: 4 });
   if (drop) await page.mouse.up();
 }
-
-const card = (id: string, up = true): PlayingCard => ({
-  id,
-  suit: id[0] as Suit,
-  rank: Number(id.slice(1)),
-  up,
-});
-const run = (suit: string, length: number) =>
-  Array.from({ length }, (_, i) => card(`${suit}${i + 1}`));
-
-/** Only the four kings and the queen of spades are left to play. */
-const nearlyWon = (): SolitaireState => ({
-  drawCount: 1,
-  stock: [],
-  waste: [],
-  foundations: [run('S', 11), run('H', 12), run('D', 12), run('C', 12)],
-  tableau: [[card('H13'), card('S12')], [card('S13')], [card('D13')], [card('C13')], [], [], []],
-  moves: 120,
-});
-
-/** Thirteen face-up cards on six face-down ones: the tallest column there can be. */
-const tallColumn = (): SolitaireState => {
-  const column = Array.from({ length: 13 }, (_, i) => card(`${i % 2 ? 'H' : 'S'}${13 - i}`));
-  const used = new Set(column.map((c) => c.id));
-  const rest = ['S', 'H', 'D', 'C'].flatMap((s) => run(s, 13)).filter((c) => !used.has(c.id));
-  const hidden = rest.splice(0, 6).map((c) => ({ ...c, up: false }));
-  return {
-    drawCount: 1,
-    stock: rest.map((c) => ({ ...c, up: false })),
-    waste: [],
-    foundations: [[], [], [], []],
-    tableau: [[], [], [], [], [], [], [...hidden, ...column]],
-    moves: 40,
-  };
-};
-
-/** Stored before the first visit only, so a reload meets whatever the game left. */
-const seedSave = (page: Page, text: string) =>
-  page.addInitScript(
-    ([key, value]) => {
-      if (sessionStorage.getItem('seeded')) return;
-      sessionStorage.setItem('seeded', '1');
-      localStorage.setItem(key!, value!);
-    },
-    [SAVE, text],
-  );
-const seedState = (page: Page, data: SolitaireState) =>
-  seedSave(page, JSON.stringify({ version: 1, savedAt: Date.now(), data }));
 
 test('one tap on the stock draws one card and two fast taps draw two', async ({ page, isMobile }) => {
   await open(page);
@@ -232,6 +184,47 @@ test('a card dropped a little over halfway to a legal column lands there', async
   const to = (await cardIn(page, 'S8').boundingBox())!;
   await dragBy(page, 'H7', [(to.x - from.x) * 0.55, 30]);
   await expect(pile(page, 'tableau-4').locator('[data-card="H7"]')).toHaveCount(1);
+});
+
+// The 6 of clubs may go on the 7 of hearts two columns away, but not on the 10 of hearts between.
+const columnsApart = async (page: Page) =>
+  (await cardIn(page, 'H10').boundingBox())!.x - (await cardIn(page, 'C6').boundingBox())!.x;
+
+test('a card dropped mostly on a pile that cannot take it goes home, not to the legal pile beside', async ({ page }) => {
+  await open(page);
+  const before = await layout(page);
+  await dragBy(page, 'C6', [(await columnsApart(page)) * 1.35, 30]);
+  expect(await layout(page)).toEqual(before);
+  await expect(button(page, 'Undo')).toBeDisabled();
+});
+
+test('a slight overlap with a pile that cannot take the card does not stop a drop beside it', async ({ page }) => {
+  await open(page);
+  await dragBy(page, 'C6', [(await columnsApart(page)) * 1.55, 30]);
+  await expect(pile(page, 'tableau-3').locator('[data-card="C6"]')).toHaveCount(1);
+});
+
+test('a low drop on a foundation counts, though the card also covers the column below', async ({ page }) => {
+  await seedState(page, nearlyWon());
+  await open(page, '/solitaire');
+  const from = (await cardIn(page, 'S12').boundingBox())!;
+  const to = (await pile(page, 'foundation-0').boundingBox())!;
+  await dragBy(page, 'S12', [to.x - from.x, to.y - from.y + to.height * 0.4]);
+  await expect(pile(page, 'foundation-0').locator('[data-card="S12"]')).toHaveCount(1);
+});
+
+test('a card dropped mostly on the stock goes home', async ({ page }) => {
+  const state = nearlyWon();
+  // The first column is free for a king, right below the stock.
+  state.tableau = [[], [card('H13'), card('S12')], [card('S13')], [card('D13')], [], [], []];
+  state.stock = [card('C13', false)];
+  await seedState(page, state);
+  await open(page, '/solitaire');
+  const from = (await cardIn(page, 'D13').boundingBox())!;
+  const to = (await stock(page).boundingBox())!;
+  const before = await layout(page);
+  await dragBy(page, 'D13', [to.x - from.x, to.y - from.y + to.height * 0.3]);
+  expect(await layout(page)).toEqual(before);
 });
 
 test('the wheel does not scroll the page during a drag, and does afterwards', async ({ page, isMobile }) => {

@@ -243,22 +243,28 @@ const hangman = () => {
   );
 };
 
+const compass = (x: number, y: number, r: number, ticks: number) =>
+  `<g transform="translate(${x} ${y}) rotate(16) scale(${r / 57})"><circle cx="4" cy="7" r="57" fill="#06222A" opacity=".35"/><circle r="57" fill="#B8740C"/><circle cy="-2" r="56" fill="url(#g-gold)"/><circle r="45" fill="#FFF6DF"/>${range(ticks).map((i) => `<path d="M0-43V${i % 4 ? -38 : -33}" transform="rotate(${(i * 360) / ticks})" stroke="${INK}" stroke-width="2"/>`).join('')}<path d="M0-31L9 0H-9Z" fill="${CORAL}" transform="rotate(28)"/><path d="M0 31L9 0H-9Z" fill="#1C5E66" transform="rotate(28)"/><circle r="5" fill="url(#g-gold)" stroke="${INK}"/></g>`;
+
+/** The letters stay plain; the mark under each one says how it did. */
 const treasureWord = () => {
-  const compass = `<g transform="translate(222 74) rotate(16)"><circle cx="4" cy="7" r="57" fill="#06222A" opacity=".35"/><circle r="57" fill="#B8740C"/><circle cy="-2" r="56" fill="url(#g-gold)"/><circle r="45" fill="#FFF6DF"/>${range(16).map((i) => `<path d="M0-43V${i % 4 ? -38 : -33}" transform="rotate(${i * 22.5})" stroke="${INK}" stroke-width="2"/>`).join('')}<path d="M0-31L9 0H-9Z" fill="${CORAL}" transform="rotate(28)"/><path d="M0 31L9 0H-9Z" fill="#1C5E66" transform="rotate(28)"/><circle r="5" fill="url(#g-gold)" stroke="${INK}"/></g>`;
-  const letters = [...'LAGOON'];
-  const state = ['coin', 'none', 'compass', 'coin', 'none', 'coin'];
-  const row = letters
-    .map((l, i) => {
-      const x = 14 + i * 49.5;
-      const kind = state[i];
-      const fill = kind === 'coin' ? 'url(#g-gold)' : kind === 'compass' ? SEAGLASS : '#3C6E75';
-      return `<rect x="${x + 1}" y="160" width="45" height="56" rx="7" fill="#041A1F" opacity=".5"/><rect x="${x}" y="154" width="45" height="56" rx="7" fill="${fill}"/><text x="${x + 22.5}" y="194" text-anchor="middle" font-size="33" fill="${kind === 'none' ? SAND : INK}">${l}</text>`;
+  const marks = ['coin', '', 'compass', 'coin', '', 'compass'];
+  const letters = [...'LAGOON']
+    .map((letter, i) => {
+      const x = 39 + i * 48.4;
+      const mark =
+        marks[i] === 'coin'
+          ? coin(x, 211, 13)
+          : marks[i] === 'compass'
+            ? compass(x, 211, 14, 0)
+            : `<circle cx="${x}" cy="211" r="3.5" fill="${SEAGLASS}" opacity=".6"/>`;
+      return `<g transform="translate(${x} 163) rotate(${[-4, 3, -2, 4, -3, 3][i]})"><rect x="-19" y="-22" width="41" height="50" rx="6" fill="#041A1F" opacity=".5"/><rect x="-21" y="-26" width="42" height="50" rx="6" fill="url(#g-card)"/><text y="10" text-anchor="middle" font-size="32" fill="${INK}">${letter}</text></g>${mark}`;
     })
     .join('');
   return (
     ground('tre') +
-    `<circle cx="160" cy="80" r="150" fill="url(#g-glow)" opacity=".35"/>` +
-    coin(60, 108, 24) + coin(148, 114, 20) + coin(98, 68, 46) + compass + row
+    `<circle cx="160" cy="70" r="150" fill="url(#g-glow)" opacity=".35"/>` +
+    coin(66, 98, 22) + coin(150, 102, 18) + coin(104, 62, 42) + compass(222, 66, 52, 16) + letters
   );
 };
 
