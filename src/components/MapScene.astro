@@ -37,6 +37,7 @@ const palm = (x: number, y: number, s: number) => `<g transform="translate(${x} 
 const wave = (x: number, y: number) =>
   `<path d="M${x} ${y}q9-9 18 0t18 0t18 0" />`;
 
+import { COFFEE_LINK } from '../lib/site';
 ---
 
 <svg
@@ -101,7 +102,7 @@ const wave = (x: number, y: number) =>
   <g set:html={[palm(905, 200, 0.95), palm(1010, 590, 0.9), palm(965, 578, 0.7), palm(1183, 98, 0.62), palm(1568, 640, 0.7)].join('')} />
 
   <!-- Compass rose -->
-  <g transform="translate(1524 84) scale(.78)">
+  <g class:list={["compass", { crowded: COFFEE_LINK }]} transform="translate(1524 84) scale(.78)">
     <circle r="66" fill="none" stroke="#8CC7B5" stroke-opacity=".55" stroke-width="2"></circle>
     <circle r="58" fill="none" stroke="#8CC7B5" stroke-opacity=".55" stroke-width="5" stroke-dasharray="11.4 11.4"></circle>
     {[45, 135, 225, 315].map((a) => (
@@ -148,6 +149,12 @@ const wave = (x: number, y: number) =>
 </svg>
 
 <style>
+  /* On a wide screen the coffee button lies where the compass rose would be. */
+  @media (min-width: 76.01rem) {
+    .compass.crowded {
+      display: none;
+    }
+  }
   .map {
     display: block;
     width: 100%;
