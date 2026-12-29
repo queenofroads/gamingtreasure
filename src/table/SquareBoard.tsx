@@ -29,6 +29,8 @@ interface Props {
   movable: ReadonlySet<number>;
   /** The squares of the last move. */
   last: readonly number[];
+  /** A square in danger, such as that of a king in check: framed, marked and named. */
+  alert?: number | null;
   squareName: (square: number) => string;
   /** A square was tapped, or Enter or Space was pressed on it. A press on a movable piece that is not selected picks it at once. */
   onSquare: (square: number) => void;
@@ -42,7 +44,7 @@ const EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
 const FILES = 'abcdefgh';
 
 export default function SquareBoard(props: Props) {
-  const { label, flipped, pieces, selected, targets, movable, last, squareName, children } = props;
+  const { label, flipped, pieces, selected, targets, movable, last, alert, squareName, children } = props;
   const board = useRef<HTMLDivElement>(null);
   const [flight] = useState(createFlight);
   const latest = useRef(props);
@@ -174,9 +176,11 @@ export default function SquareBoard(props: Props) {
     const isSelected = selected === square;
     const canMove = movable.has(square);
     const isTarget = targets.has(square);
+    const inDanger = alert === square;
     const name = [
       squareName(square),
       piece?.name ?? 'empty',
+      inDanger && 'in check',
       isSelected && 'selected',
       canMove && 'can move',
       isTarget && 'can go here',
@@ -207,6 +211,7 @@ export default function SquareBoard(props: Props) {
             {piece.drawing}
           </div>
         )}
+        {inDanger && <span class="alert" aria-hidden="true" />}
       </div>
     );
   }
