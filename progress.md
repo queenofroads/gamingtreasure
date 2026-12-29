@@ -171,3 +171,4 @@ Chinese Checkers built on claude/table-star (a77dff2), Opus checker's must-fix f
 
   21 skipped
   1247 passed (13.1m)
+MAIN at a77dff2 (twelve games) on the owner's yes; preview updated to 1798577477-00d4. Left to build: Spades, then homepage/finishing pages, coffee part C, launch.
