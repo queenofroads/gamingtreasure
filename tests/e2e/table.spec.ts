@@ -393,6 +393,36 @@ test('six seats fit, with the turn told in words', async ({ page }) => {
   expect(await violations(page)).toEqual([]);
 });
 
+for (const title of ['Crazy Eights', 'Chinese Checkers']) {
+  test(`${title} and all five tools fit the bar at any width`, async ({ page }) => {
+    await open(page, `&settings=yes&title=${encodeURIComponent(title)}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 600, 640, 641, 740, 768, 820, 896, 897, 900, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const bar = await page.evaluate(() => {
+        const h1 = document.querySelector('.bar h1')!;
+        // The compact bar keeps the title for screen readers only.
+        const hidden = getComputedStyle(h1).position === 'absolute';
+        const boxes = [...document.querySelectorAll('.bar > *')]
+          .filter((el) => !(hidden && el === h1))
+          .map((el) => el.getBoundingClientRect());
+        return {
+          hidden,
+          lines: hidden ? 1 : Math.round(h1.clientHeight / parseFloat(getComputedStyle(h1).lineHeight)),
+          tools: [...document.querySelectorAll('.tool')].map((el) => el.getBoundingClientRect().height),
+          // Each in turn, left to right, none over another and none off the screen.
+          crowded: boxes.filter((box, i) => box.left < (boxes[i - 1]?.right ?? 0) - 0.5 || box.right > innerWidth + 0.5).length,
+          sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      expect(bar, `at ${width}px`).toMatchObject({ hidden: width <= 640, lines: 1, crowded: 0, sideways: 0 });
+      expect(bar.tools).toHaveLength(5);
+      expect(Math.min(...bar.tools), `at ${width}px`).toBeGreaterThanOrEqual(44);
+    }
+  });
+}
+
 test('a page without cards does not carry the pack', async ({ page }) => {
   await open(page);
   await expect(page.locator('#chest-shut')).toHaveCount(1);
