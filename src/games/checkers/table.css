@@ -82,34 +82,39 @@
   margin-top: 0.75rem;
 }
 
-/* Wide enough for it to stand beside the board. */
-@container (min-width: 70rem) {
-  .checkers .over {
-    position: absolute;
-    top: 50%;
-    left: calc(100% + 1.25rem);
-    width: min(17rem, (100cqw - var(--board-width)) / 2 - 2rem);
-    padding: 0;
-    transform: translateY(-50%);
-  }
-  .checkers .end {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    text-align: center;
-  }
-  .checkers .end > div {
-    display: block;
-  }
-  .checkers .chest {
-    width: min(13rem, 100%);
-  }
-  .checkers .end h2 {
-    font-size: 2.25rem;
-  }
-  .checkers .end p {
-    margin: 0.6rem auto 1rem;
-    font-size: 1rem;
+/*
+ * Beside the board where there is room: a wide table, or any screen lying on its side,
+ * where the board is bound by the height and would push the end out of sight.
+ */
+@media (orientation: landscape) {
+  @container (min-width: 56rem) {
+    .checkers .over {
+      position: absolute;
+      top: 50%;
+      left: calc(100% + 1.25rem);
+      width: min(17rem, (100cqw - var(--board-width)) / 2 - 2rem);
+      padding: 0;
+      transform: translateY(-50%);
+    }
+    .checkers .end {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      text-align: center;
+    }
+    .checkers .end > div {
+      display: block;
+    }
+    .checkers .chest {
+      width: min(13rem, 100%);
+    }
+    .checkers .end h2 {
+      font-size: 2.25rem;
+    }
+    .checkers .end p {
+      margin: 0.6rem auto 1rem;
+      font-size: 1rem;
+    }
   }
 }
 

@@ -683,3 +683,20 @@ test('the page says how to play, when it is a draw and answers the questions', a
   await expect(guide.locator('svg use')).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
+
+for (const [width, height] of [[1024, 768], [1112, 700]] as const) {
+  test(`on a ${width} by ${height} screen the end is in view beside the board`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a desktop or tablet size');
+    await page.setViewportSize({ width, height });
+    await open(page, played(NEARLY_WON));
+    await at(page, 'b6').click();
+    await at(page, 'f6').click();
+    await heading(page, 'You won!').waitFor();
+    const board = (await grid(page).boundingBox())!;
+    const end = (await page.locator('.end').boundingBox())!;
+    expect(end.x).toBeGreaterThanOrEqual(board.x + board.width);
+    expect(end.x + end.width).toBeLessThanOrEqual(width);
+    await expect(button(page, 'Play again')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.end h2')).toBeInViewport({ ratio: 1 });
+  });
+}
