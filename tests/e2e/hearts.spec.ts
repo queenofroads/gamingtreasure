@@ -738,6 +738,91 @@ test('with reduced motion nothing moves', async ({ page }) => {
   expect(await page.evaluate(() => (window as any).moved)).toEqual([]);
 });
 
+test.describe('settings', () => {
+  const dialog = (page: Page) => page.getByRole('dialog', { name: 'Settings' });
+  const level = (page: Page, name: string) => dialog(page).getByRole('radio', { name, exact: true });
+  const LEVELS = ['Easy Make mistakes', 'Normal A fair match', 'Hard Count the cards'];
+
+  /** Notes the level of every question to a bot. */
+  const listen = (page: Page) =>
+    page.addInitScript(() => {
+      const asked: string[] = ((window as any).asked = []);
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (this: Worker, ...args: any[]) {
+        if (args[0]?.level) asked.push(args[0].level);
+        return (post as any).apply(this, args);
+      };
+    });
+  const asked = (page: Page) => page.evaluate(() => (window as any).asked as string[]);
+
+  test('offers three levels, normal at first, and keeps the one chosen', async ({ page }) => {
+    await open(page);
+    await button(page, 'Settings').click();
+    await expect(dialog(page).getByRole('group', { name: 'The bots play' }).getByRole('radio')).toHaveCount(3);
+    for (const name of LEVELS) await expect(level(page, name)).toBeVisible();
+    await expect(level(page, LEVELS[1]!)).toBeChecked();
+    await expect(dialog(page)).toContainText("This counts from the bots' next turn.");
+    await level(page, LEVELS[2]!).check();
+    expect(await stored(page, 'gt:setting:hearts:level')).toBe('hard');
+    await page.reload();
+    await button(page, 'Settings').click();
+    await expect(level(page, LEVELS[2]!)).toBeChecked();
+  });
+
+  test('the bots play at the level chosen, from their next turn', async ({ page }) => {
+    await listen(page);
+    await start(page, atHand(0));
+    await button(page, 'Settings').click();
+    await level(page, LEVELS[0]!).check();
+    await button(page, 'Done').click();
+    await pick(page);
+    await passButton(page).click();
+    await expect(panel(page)).toContainText('gave you the marked cards', { timeout: 20_000 });
+    await expect(panel(page)).toContainText('Your turn.', { timeout: 20_000 });
+    const before = await asked(page);
+    expect(before.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(before)).toEqual(new Set(['easy']));
+
+    await button(page, 'Settings').click();
+    await level(page, LEVELS[2]!).check();
+    await button(page, 'Done').click();
+    await hand(page).getByRole('button', { name: /can be played/ }).first().click();
+    await expect.poll(async () => (await asked(page)).length, { timeout: 20_000 }).toBeGreaterThan(before.length);
+    expect(new Set((await asked(page)).slice(before.length))).toEqual(new Set(['hard']));
+  });
+
+  test('a level that is not one of the three counts as normal', async ({ page }) => {
+    await listen(page);
+    await page.addInitScript(() => localStorage.setItem('gt:setting:hearts:level', '"wizard"'));
+    await start(page, atHand(0));
+    await pick(page);
+    await passButton(page).click();
+    await expect.poll(() => asked(page), { timeout: 20_000 }).toContain('normal');
+    await button(page, 'Settings').click();
+    await expect(level(page, LEVELS[1]!)).toBeChecked();
+  });
+
+  test('nothing of the card back shows while it is locked', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('gt:setting:card-back', '"golden"'));
+    await open(page);
+    await expect(page.locator('#card-back-shown')).toHaveAttribute('href', '#card-back-plain');
+    await button(page, 'Settings').click();
+    await expect(dialog(page).getByRole('radio')).toHaveCount(3);
+    expect(await dialog(page).innerText()).not.toMatch(/card back|golden|gift|classic/i);
+  });
+
+  test('once unlocked the card back comes last, and can be changed', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('gt:setting:golden-chest', 'true'));
+    await open(page);
+    await expect(page.locator('#card-back-shown')).toHaveAttribute('href', '#card-back-golden');
+    await button(page, 'Settings').click();
+    await expect(dialog(page).getByRole('group')).toHaveCount(2);
+    await expect(dialog(page).getByRole('group').last()).toHaveAccessibleName('Card back');
+    await dialog(page).getByRole('radio', { name: /^Classic/ }).check();
+    await expect(page.locator('#card-back-shown')).toHaveAttribute('href', '#card-back-plain');
+  });
+});
+
 const fits = (page: Page) =>
   page.evaluate(() => ({
     sideways: document.documentElement.scrollWidth - innerWidth,
@@ -870,6 +955,11 @@ test.describe('accessibility', () => {
       await hidePage(page, true);
     },
     'the score sheet': (page) => start(page, scoreSheet(7)),
+    'the settings': async (page) => {
+      await open(page);
+      await button(page, 'Settings').click();
+      await page.getByRole('dialog', { name: 'Settings' }).waitFor();
+    },
     'the end': async (page) => {
       await start(page, lastTrick(false));
       await button(page, 'Go on').click();

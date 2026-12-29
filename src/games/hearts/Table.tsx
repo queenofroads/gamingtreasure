@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useBots } from '../../table/bots';
-import { showCardBack } from '../../table/cardBack';
+import CardBackChoice, { showCardBack } from '../../table/cardBack';
+import Choice, { readChoice, useChoice } from '../../table/Choice';
 import End from '../../table/End';
 import Frame from '../../table/Frame';
 import TrickTable, { spokenCard, useTrickTimer } from '../../table/TrickTable';
@@ -27,6 +28,8 @@ const NAMES = ['You', 'Pearl', 'Finn', 'Marlow'];
 const SUIT_NAMES: Record<Suit, string> = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
 const SEATS = 4;
 const TOO_MANY = 'Three is enough. Put one back first.';
+/** The setting for how well the bots play. */
+const LEVEL = ['hearts:level', ['easy', 'normal', 'hard'], 'normal'] as const;
 
 const isBot = (seat: number) => seat > 0;
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -108,7 +111,7 @@ export default function Table() {
     isBot,
     viewFor,
     chooseMove,
-    level: () => 'normal',
+    level: () => readChoice(...LEVEL),
     worker: () => new Worker(new URL('./bot.worker.ts', import.meta.url), { type: 'module' }),
   });
 
@@ -173,7 +176,7 @@ export default function Table() {
   const gained = finished ? [0, 0, 0, 0] : view?.taken;
 
   return (
-    <Frame title="Hearts" class="hearts" game={game}>
+    <Frame title="Hearts" class="hearts" game={game} settings={<Settings />}>
       <TrickTable
         seats={NAMES.map((name, seat) => ({
           name,
@@ -213,6 +216,26 @@ export default function Table() {
         )}
       </TrickTable>
     </Frame>
+  );
+}
+
+function Settings() {
+  const [level, setLevel] = useChoice(...LEVEL);
+  return (
+    <>
+      <Choice
+        legend="The bots play"
+        options={[
+          { value: 'easy', label: 'Easy', note: 'Make mistakes' },
+          { value: 'normal', label: 'Normal', note: 'A fair match' },
+          { value: 'hard', label: 'Hard', note: 'Count the cards' },
+        ]}
+        value={level}
+        onChange={setLevel}
+      />
+      <p>This counts from the bots' next turn.</p>
+      <CardBackChoice />
+    </>
   );
 }
 
