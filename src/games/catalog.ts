@@ -60,7 +60,7 @@ export const GAMES: GameInfo[] = [
     name: 'Chinese Checkers',
     category: 'board',
     players: 'Bots or same device',
-    aliases: ['star checkers'],
+    aliases: ['chinese chequers', 'star checkers'],
     blurb: 'Hop your pieces across the star.',
     ready: false,
   },
