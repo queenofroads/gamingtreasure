@@ -3,8 +3,8 @@
 A free website of card, board and puzzle games that open straight in the browser, on a phone or a
 computer. No ads, no download and no account.
 
-**It is not online yet.** So far you can play Solitaire, FreeCell, Crazy Eights, Minesweeper, Sudoku,
-Hangman and Treasure Word. The other games are shown on the homepage as "Coming soon". Every page asks
+**It is not online yet.** So far you can play Solitaire, FreeCell, Crazy Eights, Hearts, Checkers,
+Minesweeper, Sudoku, Hangman and Treasure Word. The other games are shown on the homepage as "Coming soon". Every page asks
 search engines to stay away until launch.
 
 Unfinished games, wins and settings are kept on the player's own device. Nothing is sent anywhere,

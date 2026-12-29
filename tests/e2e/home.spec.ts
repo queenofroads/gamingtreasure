@@ -56,6 +56,14 @@ test('the Checkers tile opens Checkers', async ({ page }) => {
   await expect(page.locator('[data-card]')).toHaveCount(24);
 });
 
+test('the Hearts tile opens Hearts', async ({ page }) => {
+  await page.goto('/');
+  await tiles(page).getByRole('link', { name: /Hearts/ }).click();
+  await expect(page).toHaveURL((url) => url.pathname.replace(/\/$/, '') === '/hearts');
+  await expect(page.getByRole('heading', { level: 1, name: 'Hearts' })).toBeAttached();
+  await expect(page.getByRole('group', { name: 'Your hand, 13 cards' })).toBeVisible();
+});
+
 test('searching finds a game by another name', async ({ page }) => {
   await page.goto('/');
   await search(page).fill('klondike');

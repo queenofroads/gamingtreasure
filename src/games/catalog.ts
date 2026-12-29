@@ -35,7 +35,7 @@ export const GAMES: GameInfo[] = [
     players: 'You + 3 bots',
     aliases: [],
     blurb: 'Dodge the hearts and the queen of spades.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'crazy-eights',

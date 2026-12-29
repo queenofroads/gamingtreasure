@@ -1,0 +1,303 @@
+/*
+ * The table of a trick game. The trick's cards are a little smaller than the hand's, and shrink
+ * further on a low screen so that nothing needs scrolling.
+ */
+.trick-board {
+  /* What stands above the board on screen: the site's name and the bar. */
+  --above: 8.4rem;
+  --seats: 5.9rem;
+  --panel: 5.6rem;
+  --own: 1.6rem;
+  --lift: 0.7rem;
+  --row-gap: 0.5rem;
+  --card-width: clamp(3.6rem, 12svh, 6.4rem);
+  --card-height: calc(var(--card-width) * 1.4);
+  --hand-height: calc(var(--card-height) + var(--lift));
+  /* The diamond is 2.1 cards high. */
+  --trick-width: clamp(
+    2.75rem,
+    (100svh - var(--above) - var(--seats) - var(--panel) - var(--own) - var(--hand-height) - 4rem) / 2.94,
+    var(--card-width) * 0.88
+  );
+  --trick-height: calc(var(--trick-width) * 1.4);
+  --play: calc(var(--trick-height) * 2.1 + var(--panel) + var(--own) + var(--hand-height) + 3 * var(--row-gap));
+  --board-width: 52rem;
+  display: grid;
+  grid-template-rows: var(--seats) var(--play);
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--row-gap);
+  max-width: var(--board-width);
+  margin-inline: auto;
+  padding: 0.3rem var(--edge) 0.6rem;
+}
+
+/* The three others. A bot's cards fly from its small fan to the trick. */
+.trick-board .seats {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.trick-board .seats li {
+  grid-template-rows: 1.25em auto 1.2em;
+  align-content: space-between;
+  text-align: center;
+}
+.trick-board .seats li > span {
+  display: grid;
+  grid-template-rows: 1.95rem 1.4em;
+  justify-items: center;
+}
+.trick-board .held {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.trick-board .held b {
+  font: 400 1.35rem/1 var(--display);
+}
+.trick-board .line {
+  white-space: nowrap;
+}
+/* With the hand over there are no cards to count. */
+.trick-board[data-over='true'] .held {
+  visibility: hidden;
+}
+.trick-board .fan {
+  --mini: 1.2rem;
+  width: calc(var(--mini) + 18px);
+  height: calc(var(--mini) * 1.4);
+  pointer-events: none;
+}
+/* The place is as big as in the trick, so a card leaves for it at full size. */
+.trick-board .fan .place {
+  width: var(--trick-width);
+  height: var(--trick-height);
+}
+.trick-board .fan .card {
+  width: var(--mini);
+  height: calc(var(--mini) * 1.4);
+  border-radius: 2px;
+}
+
+.trick-board .play {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Four places in a diamond, each toward its seat. */
+.trick {
+  --card-width: var(--trick-width);
+  --card-height: var(--trick-height);
+  position: relative;
+  flex: none;
+  width: calc(var(--card-width) * 2.4);
+  height: calc(var(--card-height) * 2.1);
+  margin-inline: auto;
+  cursor: default;
+}
+/* The middle of the table, so that it is not bare before a card is played. */
+.trick::before {
+  content: '';
+  position: absolute;
+  inset: 4% -12%;
+  border: 2px solid rgb(140 199 181 / 0.22);
+  border-radius: 50%;
+  background: rgb(6 34 42 / 0.18);
+}
+.trick .middle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.spot {
+  position: absolute;
+  width: var(--card-width);
+  height: var(--card-height);
+}
+.spot[data-seat='0'] {
+  top: calc(var(--card-height) * 1.1);
+  left: calc(var(--card-width) * 0.7);
+}
+.spot[data-seat='1'] {
+  top: calc(var(--card-height) * 0.55);
+  left: 0;
+}
+.spot[data-seat='2'] {
+  top: 0;
+  left: calc(var(--card-width) * 0.7);
+}
+.spot[data-seat='3'] {
+  top: calc(var(--card-height) * 0.55);
+  left: calc(var(--card-width) * 1.4);
+}
+/* On the card itself, so that the ring too never covers another card's rank or suit. */
+.spot[data-winner] .card {
+  box-shadow: 0 0 0 4px var(--gold), 0 0 14px 6px rgb(242 182 50 / 0.55);
+}
+
+.trick-board .panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: var(--panel);
+  text-align: center;
+}
+.trick-board .panel p {
+  margin: 0;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.trick-board .panel small {
+  color: var(--mist);
+  font-size: 0.9375rem;
+}
+.trick-board .panel .button {
+  min-height: 44px;
+}
+.trick-board .panel .button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.own {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.7rem;
+  height: var(--own);
+  margin: 0;
+  line-height: var(--own);
+}
+.own em {
+  min-width: 4.5em;
+  color: var(--gold);
+  font-style: normal;
+}
+/* The words for the turn must not push the name aside. */
+.own::before {
+  content: '';
+  min-width: 4.5em;
+}
+
+/* One row, each card over the one before when they do not all fit. */
+.trick-board .hand {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  height: var(--hand-height);
+}
+.trick-board .hand .place {
+  position: relative;
+  flex: none;
+  touch-action: manipulation;
+}
+.trick-board .hand .place + .place {
+  margin-left: min(0.4rem, (100% - var(--count) * var(--card-width)) / (var(--count) - 1));
+}
+.trick-board .hand .card {
+  position: relative;
+  cursor: default;
+}
+.trick-board .hand[data-turn='true'] .place:not([data-playable]) .card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(9 43 50 / 0.16);
+}
+.trick-board .hand .place:is([data-playable], [data-picked]) .card {
+  box-shadow: 0 0 0 3px var(--gold), 0 6px 12px 3px rgb(4 26 32 / 0.6);
+  cursor: pointer;
+  transform: translateY(calc(var(--lift) * -1));
+}
+.trick-board .hand .card:focus-visible {
+  outline: 4px solid #fffcf3;
+  outline-offset: 1px;
+  transform: translateY(calc(var(--lift) * -1));
+}
+/* A coin low on the left, where the next card never covers it. */
+.trick-board .hand .place[data-marked] .card::before {
+  content: '';
+  position: absolute;
+  bottom: 7%;
+  left: 9%;
+  width: calc(var(--card-width) * 0.22);
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--gold);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trick-board .hand .card {
+    transition: transform 0.15s ease-out;
+  }
+}
+@media (hover: hover) {
+  .trick-board .hand .place[data-playable] .card:hover {
+    transform: translateY(calc(var(--lift) * -1.4));
+  }
+}
+
+.trick-board .end {
+  --room: calc(var(--play) * 0.7);
+  flex: 1;
+  min-height: 0;
+}
+.trick-board .chest {
+  width: min(22rem, var(--play) * 0.8);
+}
+
+/* A phone: two rows of at most seven. */
+@media (max-width: 40rem) {
+  .trick-board {
+    --above: 7.2rem;
+    --seats: 6.4rem;
+    --panel: 6rem;
+    --lift: 0.45rem;
+    --gap: 3px;
+    /* A raised card of the second row must not touch the first. */
+    --rows-apart: 0.75rem;
+    --card-width: min((100vw - 2 * var(--edge) - 6 * var(--gap)) / 7, 4.2rem);
+    --hand-height: calc(2 * var(--card-height) + var(--rows-apart) + var(--lift));
+    --trick-width: clamp(
+      2.5rem,
+      (100svh - var(--above) - var(--seats) - var(--panel) - var(--own) - var(--hand-height) - 3rem) / 2.94,
+      3.9rem
+    );
+  }
+  .trick-board .hand {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: var(--rows-apart) var(--gap);
+    padding-top: var(--lift);
+    width: calc(var(--per) * var(--card-width) + (var(--per) - 1) * var(--gap) + 1px);
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .trick-board .hand .place + .place {
+    margin-left: 0;
+  }
+  .trick-board .seats li {
+    padding-inline: 0.3rem;
+  }
+  .trick-board .held {
+    gap: 0.3rem;
+  }
+  .trick-board .panel {
+    font-size: 0.9375rem;
+  }
+  .trick-board .chest {
+    width: min(14rem, var(--play) * 0.4);
+  }
+}
