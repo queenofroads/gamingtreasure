@@ -17,7 +17,7 @@ export const GAMES: GameInfo[] = [
     players: '1 player',
     aliases: ['free cell'],
     blurb: 'Every card face up, with four cells to juggle them.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'spades',

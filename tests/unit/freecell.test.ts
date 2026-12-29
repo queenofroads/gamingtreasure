@@ -338,3 +338,26 @@ describe('isFreeCellState', () => {
     expect(isFreeCellState(s)).toBe(false);
   });
 });
+
+// The numbers the page gives under "How many cards can move together".
+describe('the run the page promises', () => {
+  const full = (free: number, emptyColumns = 0) =>
+    board({
+      cells: cards('D11', 'D12', 'D13', 'H13').slice(0, 4 - free),
+      tableau: [['S13'], ['S12'], ['S11'], ['S10'], ['S9'], ['S8'], ['S7'], ['S6']]
+        .slice(0, 8 - emptyColumns)
+        .map((ids) => cards(...ids)),
+    });
+
+  it('is five with four cells empty and three with two', () => {
+    expect(maxRun(full(4), 0)).toBe(5);
+    expect(maxRun(full(2), 0)).toBe(3);
+  });
+
+  it('doubles with an empty column, unless the cards are going there', () => {
+    expect(maxRun(full(4, 1), 0)).toBe(10);
+    expect(maxRun(full(2, 1), 0)).toBe(6);
+    expect(maxRun(full(4, 1), 7)).toBe(5);
+    expect(maxRun(full(2, 1), 7)).toBe(3);
+  });
+});
