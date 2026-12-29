@@ -64,6 +64,14 @@ test('the Chess tile opens Chess', async ({ page }) => {
   await expect(page.locator('[data-card]')).toHaveCount(32);
 });
 
+test('the Four in a Row tile opens Four in a Row', async ({ page }) => {
+  await page.goto('/');
+  await tiles(page).getByRole('link', { name: /^Four in a Row/ }).click();
+  await expect(page).toHaveURL((url) => url.pathname.replace(/\/$/, '') === '/four-in-a-row');
+  await expect(page.getByRole('heading', { level: 1, name: 'Four in a Row' })).toBeAttached();
+  await expect(page.getByRole('group', { name: 'Four in a Row board' }).getByRole('button')).toHaveCount(7);
+});
+
 test('the Hearts tile opens Hearts', async ({ page }) => {
   await page.goto('/');
   await tiles(page).getByRole('link', { name: /Hearts/ }).click();
