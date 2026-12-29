@@ -198,7 +198,7 @@ test('a lost game shows the shut chest, counts as played and cannot be taken bac
   await take(page, 3, '3 1 3 1 3 1');
   await expect(page.getByRole('heading', { name: 'The bot got there first.' })).toBeFocused();
   await expect(page.getByText('It took 6 turns. 0 wins from 1 game on this device.')).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('You lost.');
+  await expect(page.getByRole('status')).toHaveText('Seat 1 took 3. You lost.');
   await expect(page.locator('.chest use')).toHaveCount(2);
   await expect(page.locator('.chest use').first()).toHaveAttribute('href', '#chest-shut');
   await expect(button(page, 'Undo')).toBeDisabled();
@@ -215,7 +215,7 @@ test('a draw counts as played and not won', async ({ page }) => {
   await open(page);
   await button(page, 'Call it a draw').click();
   await expect(page.getByRole('heading', { name: 'A fair share each.' })).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('It is a draw.');
+  await expect(page.getByRole('status')).toHaveText('Seat 0 took 0. It is a draw.');
   expect(await stored(page, STATS)).toEqual({ played: 1, won: 0 });
 });
 
@@ -223,7 +223,7 @@ test('a bot that ends the game takes an open question about New game away', asyn
   await open(page, '&trick=slow');
   // Two coins left, and the bot's turn.
   await page.evaluate((key) => {
-    localStorage.setItem(key, JSON.stringify({ version: 1, savedAt: 1, data: { seats: 2, day: 1, heap: 5, taken: [1, 1, 1] } }));
+    localStorage.setItem(key, JSON.stringify({ version: 1, savedAt: 1, data: { seats: 2, day: 1, heap: 5, taken: [1, 1, 1], people: false } }));
     document.dispatchEvent(new Event('visibilitychange'));
   }, SAVE);
   await expect(thinking(page)).toBeVisible();
@@ -256,6 +256,8 @@ test('a kept game is shown again when it is over, counted once, until its day is
   await page.goto('/?keep=yes&day=5');
   await expect(page.getByText('It took 6 turns. 0 wins from 1 game on this device.')).toBeVisible();
   await expect(taken(page)).toHaveAttribute('data-changes', 'load');
+  // It ended before the page was opened, so it is no news.
+  await expect(page.getByRole('heading', { name: 'The bot got there first.' })).not.toBeFocused();
 
   await page.goto('/?keep=yes&day=6');
   await expect(page.getByText(/left on day 6/)).toBeVisible();
@@ -263,6 +265,81 @@ test('a kept game is shown again when it is over, counted once, until its day is
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(await stored(page, SAVE)).toBeNull();
   expect(await stored(page, STATS)).toEqual({ played: 1, won: 0 });
+});
+
+test("an earlier day's unfinished game counts as played and makes way for today's", async ({ page }) => {
+  await open(page, '&keep=yes&day=5');
+  await take(page, 1, '1 3');
+  await page.goto('/?keep=yes&day=6');
+  await expect(page.getByText(/left on day 6/)).toBeVisible();
+  await expect(taken(page)).toHaveAttribute('data-taken', '');
+  expect(await stored(page, SAVE)).toBeNull();
+  expect(await stored(page, STATS)).toEqual({ played: 1, won: 0 });
+});
+
+const choosePlayers = async (page: Page, name: 'Bots' | 'People') => {
+  await button(page, 'Settings').click();
+  await page.getByRole('radio', { name }).check();
+  await button(page, 'Done').click();
+};
+
+test('changing who plays starts with the next game, and that game keeps it after a reload', async ({ page }) => {
+  await open(page, '&settings=yes');
+  await take(page, 1, '1 3');
+  await choosePlayers(page, 'People');
+  await take(page, 1, '1 3 1 3');
+  await button(page, 'New game').click();
+  await button(page, 'Start a new one').click();
+  await expect(taken(page)).toHaveAttribute('data-taken', '');
+  expect(await stored(page, STATS)).toEqual({ played: 1, won: 0 });
+
+  // Now two people. Going back to bots at seat 1's turn must not leave that seat to nobody.
+  await take(page, 1, '1');
+  await choosePlayers(page, 'Bots');
+  await take(page, 1, '1 1');
+  await page.goto('/?settings=yes');
+  await expect(taken(page)).toHaveAttribute('data-taken', '1 1');
+  await take(page, 1, '1 1 1');
+  await page.waitForTimeout(1500);
+  await expect(taken(page)).toHaveAttribute('data-taken', '1 1 1');
+  await button(page, 'Undo').click();
+  await expect(taken(page)).toHaveAttribute('data-changes', 'load move undo');
+  await expect(taken(page)).toHaveAttribute('data-taken', '1 1');
+  expect(await stored(page, STATS)).toEqual({ played: 1, won: 0 });
+});
+
+test('choosing people before the end does not hide a loss to a bot', async ({ page }) => {
+  await open(page, '&settings=yes');
+  await take(page, 3, '3 1');
+  await take(page, 3, '3 1 3 1');
+  await choosePlayers(page, 'People');
+  await take(page, 3, '3 1 3 1 3 1');
+  await expect(page.getByText('0 wins from 1 game on this device.')).toBeVisible();
+});
+
+test('a second tap before the page is drawn again does not play for the bot', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const one = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Take 1')!;
+    one.click();
+    one.click();
+  });
+  await expect(taken(page)).toHaveAttribute('data-taken', '1 3');
+});
+
+test('a bot does not finish dropped questions before the next one', async ({ page }) => {
+  await open(page, '&trick=slow');
+  for (let i = 0; i < 4; i++) {
+    await button(page, 'Take 1').click();
+    await expect(thinking(page)).toBeVisible();
+    // Long enough for the worker to have started on it.
+    await page.waitForTimeout(200);
+    await button(page, 'Undo').click();
+    await expect(taken(page)).toHaveAttribute('data-taken', '');
+  }
+  await button(page, 'Take 2').click();
+  await expect(taken(page)).toHaveAttribute('data-taken', '2 2', { timeout: 3500 });
+  expect(page.workers()).toHaveLength(1);
 });
 
 test('the table hears of every change', async ({ page }) => {
