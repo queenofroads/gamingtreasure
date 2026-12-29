@@ -140,6 +140,9 @@ For words of your own, call `game.say()` after `play` returns. In `onChange` it 
 - **onChange:** clear selections, cancel a drag and stop timers there. It runs for bots' moves too.
 - **Settings:** call `useChoice` inside the settings component, which is made afresh each time it opens, and
   `readChoice` in `options`. Never draw a stored value in the first drawing: the server's HTML does not have it.
+- **Size or level:** `LevelButton` and `LevelChoice` in `src/table/Level.tsx` put the choice on the table itself. An
+  untouched game changes at once; a game in progress is left alone, with a button to start the new one now.
+  Minesweeper and Sudoku use them.
 - **Bots:** a bot that fails or answers with an illegal move plays the first legal one. If the worker cannot
   start, or leaves a question unanswered for 30 seconds, the page chooses from then on.
 - **Moving pieces:** give each a lasting `data-card`, and call `flight.note` or `flight.fly` in a layout effect as
