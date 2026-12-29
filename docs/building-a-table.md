@@ -26,7 +26,6 @@ export default function Table() {
   });
   const thinking = useBots({
     game, engine: crazyEights, isBot, viewFor, chooseMove,
-    level: () => readChoice('crazy-eights:level', ['easy', 'normal', 'hard'], 'normal'),
     worker: () => new Worker(new URL('./bot.worker.ts', import.meta.url), { type: 'module' }),
   });
   const { state } = game; // null in the first drawing: draw an empty board of the same size
@@ -52,6 +51,8 @@ export default function Table() {
 The page is a copy of `src/pages/solitaire.astro`: `<TableArt cards />` (no `cards` without playing cards),
 `<Table client:load />`, a heading with `id="rules"`, and `import '../table/guide.css'`.
 
+`viewFor` comes from the game's `engine.ts`, except in Chinese Checkers, where it is in `bot.ts`.
+
 ## Whose turn it is
 
 Two taps can arrive before the page is drawn again. So before a tap plays a move, ask
@@ -66,8 +67,8 @@ counted when it is left.
 
 - A bot's opening move does not count.
 - Everything the person can do does. In Crazy Eights that includes drawing a card, which leaves the
-  discards as they were:
-  `s.discard.length > 1 || s.hands[0]!.length > (s.hands.length === 2 ? 7 : 5)`.
+  discards as they were, and a refilled stock leaves one discard however long the game has run:
+  `s.turn !== 0 || s.reshuffles > 0 || s.discard.length > 1 || s.hands[0]!.length > (s.hands.length === 2 ? 7 : 5)`.
 - Four in a Row, Checkers and Chess: `s.moves.length > (s.people ? 0 : s.first)`, with `dark` or `white` in
   place of `first`: when seat 1 opens, one move is the bot's.
 - Chinese Checkers: `s.turns > (s.people ? 0 : (s.players - s.first) % s.players)`.
@@ -91,13 +92,20 @@ const game = useGame<State, ChessMove>({
   undoStop: (s) => !isBot(engine.turn(s), s),
   ...
 });
-const thinking = useBots({ game, engine, isBot, ... });
+const thinking = useBots({
+  game, engine, isBot, viewFor, chooseMove, worker: ...,
+  level: () => readChoice('chess:level', ['easy', 'normal', 'hard'], 'normal'), // only for games with levels
+});
 ```
 
 - Use the returned `engine`, `isState` and `takeBack` everywhere in the table, never the game's own.
   Chinese Checkers has no `takeBack`: leave it out, and Undo works from memory.
 - `isBot`, `counts` and `undoStop` ask the position. If they read the setting instead, a change in the middle
   of a game can leave a seat with nobody to play it, or hide a loss.
+- `game.result` is seat 0's result. With people, a win by any seat is a win, so give `End`
+  `result={state.people && game.result === 'lost' ? 'won' : game.result}`.
+- Name the winner in the heading from `engine.outcome(state)!.winners`, as `Coins.tsx` does. An empty list
+  is a draw.
 - Say in the setting's note that it starts with the next game.
 - `level` is the exception: it may be read from the setting, and changes from the bot's next turn.
 

@@ -243,6 +243,9 @@ test('with people on one device nothing is counted and each move is said', async
   for (const all of ['3 3', '3 3 3', '3 3 3 3']) await take(page, 3, all);
   await expect(page.getByRole('status')).toHaveText('Seat 1 took 3.');
   await expect(page.getByText('It took 4 turns.', { exact: true })).toBeVisible();
+  // The second person won, and that is no loss: nobody here played for the site.
+  await expect(page.getByRole('heading', { name: 'Player 2 found the treasure!' })).toBeFocused();
+  await expect(page.locator('.chest use').first()).toHaveAttribute('href', '#chest-glow');
   expect(await stored(page, STATS)).toBeNull();
   expect(page.workers()).toHaveLength(0);
 });

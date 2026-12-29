@@ -122,8 +122,12 @@ function Table() {
               ))
             ) : (
               <End
-                result={game.result}
-                heading={HEADINGS[game.result]}
+                result={state.people && game.result === 'lost' ? 'won' : game.result}
+                heading={
+                  state.people && game.result !== 'draw'
+                    ? `Player ${engine.outcome(state)!.winners[0]! + 1} found the treasure!`
+                    : HEADINGS[game.result]
+                }
                 stats={game.stats}
                 quiet={game.reopened}
                 onAgain={setting('keep', '') ? undefined : game.deal}
