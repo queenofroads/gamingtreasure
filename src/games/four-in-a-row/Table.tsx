@@ -333,13 +333,14 @@ export default function Table() {
                   tabIndex={column === stop ? 0 : -1}
                   aria-label={columnLabel(state, column)}
                   aria-disabled={(!!state && landingCell(state, column) === null) || undefined}
-                  onClick={() => tap(column)}
+                  // The second click of a double-click would otherwise drop the next player's disc.
+                  onClick={(event) => event.detail < 2 && tap(column)}
                   onKeyDown={(event) => key(event, column)}
                   onFocus={(event) => {
                     setStop(column);
                     if (event.currentTarget.matches(':focus-visible')) setAim(column);
                   }}
-                  onBlur={() => setAim(null)}
+                  onBlur={() => setAim((now) => (now === column ? null : now))}
                   // A finger has no place to hang over.
                   onPointerEnter={(event) => event.pointerType !== 'touch' && setAim(column)}
                   onPointerLeave={(event) => event.pointerType !== 'touch' && setAim(focused())}

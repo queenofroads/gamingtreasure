@@ -177,6 +177,22 @@ test('a disc hangs over the column under the pointer', async ({ page, isMobile }
   await expect(preview(page)).toHaveCount(0);
 });
 
+test('after clicking another column the disc hangs there on the next turn', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a pointer that can hover');
+  await open(page, played('', { people: true }));
+  for (const n of [2, 5, 7]) {
+    await column(page, n).click();
+    await expect(preview(page)).toHaveCount(1);
+  }
+});
+
+test('a double-click drops one disc, not one for each player', async ({ page }) => {
+  await open(page, played('', { people: true }));
+  await column(page, 4).dblclick();
+  await expect.poll(() => turns(page)).toBe(1);
+  await expect(discs(page)).toHaveCount(1);
+});
+
 test('a finger leaves no disc hanging', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'a touch screen');
   await scripted(page);
