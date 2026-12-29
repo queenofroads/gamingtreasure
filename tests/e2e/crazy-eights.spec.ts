@@ -168,6 +168,41 @@ test('an eight asks for a suit beside the card, can be taken back, and then sets
   await expect(seats(page).nth(1)).toContainText('Played the 9 of diamonds');
 });
 
+/** Taps a card while it is still on its way, sooner than a tap that waits for it to stand still. */
+const tapInFlight = (page: Page, id: string) =>
+  page.waitForFunction((card) => {
+    const place = document.querySelector(`.hand [data-card="${card}"]`);
+    if (!place?.getAnimations().length) return false;
+    place.querySelector('button')!.click();
+    return true;
+  }, id);
+
+async function everySuitInReach(page: Page) {
+  await expect(suits(page)).toBeVisible();
+  await settled(page);
+  for (const one of await suits(page).getByRole('button').all()) {
+    const { x, width } = (await one.boundingBox())!;
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await one.click({ trial: true });
+  }
+}
+
+test('an eight tapped while the cards are still being dealt has every suit in reach', async ({ page }) => {
+  // Seed 1 deals the person the 8 of clubs, which stands last, by the right edge.
+  await page.goto('/crazy-eights?seed=1');
+  await tapInFlight(page, 'C8');
+  await everySuitInReach(page);
+});
+
+test('an eight tapped while it is still coming from the stock has every suit in reach', async ({ page }) => {
+  await seed(page, position({ hands: ['H2 D3 D4', 'S2 S5'], top: 'S9', stock: 'C8' }));
+  await open(page);
+  await button(page, 'Draw a card').click();
+  await tapInFlight(page, 'C8');
+  await everySuitInReach(page);
+});
+
 test('drawing goes on until a card fits, over the one shuffle, and the shuffle is announced', async ({ page }) => {
   await seed(page, stuck());
   await open(page);
