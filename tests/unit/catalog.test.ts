@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAMES, searchGames } from '../../src/games/catalog';
 
@@ -29,7 +28,8 @@ describe('GAMES', () => {
   });
 
   it('marks as ready exactly the games that have a page', () => {
-    const hasPage = (slug: string) => existsSync(new URL(`../../src/pages/${slug}.astro`, import.meta.url));
+    const pages = import.meta.glob('../../src/pages/*.astro');
+    const hasPage = (slug: string) => `../../src/pages/${slug}.astro` in pages;
     expect(GAMES.filter((g) => g.ready)).toEqual(GAMES.filter((g) => hasPage(g.slug)));
     expect(GAMES.find((g) => g.slug === 'solitaire')!.ready).toBe(true);
   });
