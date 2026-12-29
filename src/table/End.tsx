@@ -25,7 +25,12 @@ export default function End({ result, heading, children, stats, quiet, onAgain, 
   const title = useRef<HTMLHeadingElement>(null);
   // Not the button, so a tap or key meant for the last card cannot start a new game.
   useEffect(() => {
-    if (!quiet) title.current!.focus({ preventScroll: true });
+    if (quiet) return;
+    title.current!.focus({ preventScroll: true });
+    // Beside or over the board the end can hang off a short screen, so scroll just enough to show
+    // it. Below the board it stays put, to leave the last position in view.
+    const over = title.current!.closest('.over');
+    if (over && getComputedStyle(over).position === 'absolute') over.scrollIntoView({ block: 'nearest' });
   }, []);
   return (
     <div class="end" onClick={(event) => event.stopPropagation()}>

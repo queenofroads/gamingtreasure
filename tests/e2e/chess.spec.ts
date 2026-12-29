@@ -1005,7 +1005,6 @@ for (const [width, height] of [[667, 375], [740, 360], [844, 390]] as const) {
     await open(page, played(MATE));
     expect((await at(page, 'a1').boundingBox())!.width).toBeGreaterThanOrEqual(42);
     await tap(page, 'h5', isMobile);
-    await grid(page).evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await tap(page, 'f7', isMobile);
     await heading(page, 'You won!').waitFor();
     const board = (await grid(page).boundingBox())!;
