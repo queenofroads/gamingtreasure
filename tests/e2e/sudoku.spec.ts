@@ -301,6 +301,7 @@ test('arrows scroll the page when the reader is in the rules below the table', a
     expect(await pickedIndex(page)).toBe(start);
     await rest();
   };
+  await page.evaluate(() => scrollTo(0, 700));
   await page.getByText('Fill the grid so that').click();
   await scrollsOn();
   await page.evaluate(() => scrollTo(0, 0));
@@ -320,6 +321,28 @@ test('arrows scroll the page when the reader is in the rules below the table', a
   await page.evaluate(() => scrollTo(0, 150));
   await page.getByRole('contentinfo').getByRole('link').first().evaluate((a) => (a as HTMLElement).focus({ preventScroll: true }));
   await scrollsUp();
+});
+
+test('arrows scroll once the grid is scrolled away, even when a cell has the focus', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  await cell(page, start).click();
+  await page.evaluate(() => scrollTo(0, 700));
+  await expect(cell(page, start)).toBeFocused();
+  const before = await page.evaluate(() => scrollY);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
+  expect(await pickedIndex(page)).toBe(start);
+});
+
+test('arrows move the cell again once the grid is back in view, after a click in the rules', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  await page.getByText('Fill the grid so that').click();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.keyboard.press('ArrowRight');
+  await expect(cell(page, start + 1)).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
 test('the last number wins, counts once and Play again starts afresh', async ({ page }) => {

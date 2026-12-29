@@ -52,8 +52,6 @@ export default function Table() {
   const grid = useRef<HTMLDivElement>(null);
   /** Set when the picked cell should take the focus once it is drawn. */
   const focusNext = useRef(false);
-  /** What was last clicked or tapped, anywhere on the page. */
-  const pressed = useRef<Node | null>(null);
 
   const game = useGame<SudokuState, Move>({
     slug: 'sudoku',
@@ -141,12 +139,12 @@ export default function Table() {
 
   /** The arrows, and on the grid Home and End, choose another cell. */
   function move(event: KeyboardEvent, at: Element) {
-    if (picked < 0 || event.metaKey) return;
+    if (picked < 0 || event.metaKey || readingOn(at)) return;
     const onGrid = grid.current!.contains(at);
     let [row, col] = [rowOf(picked), colOf(picked)];
     if (onGrid && event.key === 'Home') [row, col] = [event.ctrlKey ? 0 : row, 0];
     else if (onGrid && event.key === 'End') [row, col] = [event.ctrlKey ? 8 : row, 8];
-    else if (event.ctrlKey || (!onGrid && readingOn(at))) return;
+    else if (event.ctrlKey) return;
     else if (event.key === 'ArrowUp') row = Math.max(row - 1, 0);
     else if (event.key === 'ArrowDown') row = Math.min(row + 1, 8);
     else if (event.key === 'ArrowLeft') col = Math.max(col - 1, 0);
@@ -161,15 +159,10 @@ export default function Table() {
     }
   }
 
-  /** True when the reader is below the table, where the arrows are wanted for scrolling. */
+  /** True when the reader is below the table or has scrolled it away: the arrows then scroll. */
   function readingOn(at: Element): boolean {
     const table = grid.current!.closest('.table')!;
-    const below = (node: Node) =>
-      !table.contains(node) && !!(table.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
-    if (below(at)) return true;
-    // With nothing in focus, the last press tells where the reader is.
-    if (at === document.body && pressed.current && below(pressed.current)) return true;
-    // After the Rules link nothing has the focus either, so the screen is asked as well.
+    if (!table.contains(at) && table.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING) return true;
     const { top, bottom, height } = grid.current!.getBoundingClientRect();
     return Math.min(bottom, innerHeight) - Math.max(top, 0) < Math.min(height, innerHeight) / 2;
   }
@@ -178,13 +171,8 @@ export default function Table() {
   hear.current = onKey;
   useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => hear.current(event);
-    const onPress = (event: Event) => (pressed.current = event.target as Node);
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('pointerdown', onPress, true);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('pointerdown', onPress, true);
-    };
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   function onGridClick(event: TargetedMouseEvent<HTMLElement>) {
