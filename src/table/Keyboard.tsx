@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import Mark from './Mark';
 import './keyboard.css';
 
@@ -31,7 +31,8 @@ export default function Keyboard(props: Props) {
   const latest = useRef(props);
   latest.current = props;
 
-  useEffect(() => {
+  // In place as soon as the keys are on the page, so that quick typing is not lost.
+  useLayoutEffect(() => {
     // True after a letter until the focus moves. Enter then ends the word, even with a button in
     // focus. Otherwise Enter belongs to that button.
     let typing = false;
