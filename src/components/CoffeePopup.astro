@@ -54,6 +54,9 @@ const choices = [
   for (const button of document.querySelectorAll<HTMLElement>('[data-coffee-open]')) {
     button.addEventListener('click', () => {
       opener = button;
+      // Keeps the room of a scrollbar that takes some, so nothing shifts sideways when it goes.
+      const root = document.documentElement;
+      root.style.scrollbarGutter = innerWidth > root.clientWidth ? 'stable' : '';
       popup.showModal();
     });
   }
@@ -70,7 +73,6 @@ const choices = [
   /* The page behind must not move. */
   :global(html:has(.popup[open])) {
     overflow: hidden;
-    scrollbar-gutter: stable;
   }
   form {
     float: right;
