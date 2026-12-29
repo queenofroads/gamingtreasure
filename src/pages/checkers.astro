@@ -33,17 +33,89 @@ function pieces(name: string, edge: string, ring: string) {
   );
 }
 const PIECES = pieces('night', '#041A1F', '#7FB9AC') + pieces('coral', '#8E2C22', '#FFB9A6');
+
+// A corner of the board, with a king of each colour facing the other.
+const WIDE = 4;
+const SIZE = 72;
+const king = (name: string, column: number, row: number) =>
+  `<use href="#checker-${name}-king" x="${column * SIZE + 4}" y="${row * SIZE + 2}" width="64" height="68"/>`;
+const DRAWING =
+  Array.from({ length: WIDE * 2 }, (_, i) => {
+    const column = i % WIDE;
+    const row = Math.floor(i / WIDE);
+    return `<rect x="${column * SIZE}" y="${row * SIZE}" width="${SIZE}" height="${SIZE}" fill="${(column + row) % 2 ? '#1c5e66' : '#f3dfb6'}"/>`;
+  }).join('') +
+  king('night', 0, 1) +
+  king('coral', 3, 0);
 ---
 
 <Base
-  title="Checkers: play free against a bot | Gaming Treasure"
-  description="Play Checkers free in your browser against a bot. Undo any move and come back later to a saved game. No ads and no sign-up."
+  title="Checkers: play free against the bot or a friend | Gaming Treasure"
+  description="Play Checkers free in your browser, against a bot with three levels or with a friend on the same device. Undo any move as you play. No ads and no sign-up."
 >
   <TableArt more={PIECES} />
   <noscript><p class="no-script">Checkers needs JavaScript. Turn it on in your browser to play.</p></noscript>
   <Table client:load />
 
   <div class="guide">
-    <h2 id="rules">How to play</h2>
+    <section class="how" aria-labelledby="rules">
+      <h2 id="rules">How to play</h2>
+      <p>Take all your opponent's pieces, or leave them with no move, and you win. Dark goes first.</p>
+      <ul>
+        <li>Pieces move one square diagonally forward, on the dark squares.</li>
+        <li>To capture, jump over a piece next to yours into the empty square behind it. If you can then jump again, you must.</li>
+        <li>If you can capture, you have to. When there is more than one way, choose any.</li>
+        <li>A piece that reaches the far side is crowned, and its turn ends. Kings move and capture backwards as well.</li>
+      </ul>
+      <h3>Moving pieces</h3>
+      <p>
+        Drag a piece where you want it, or tap it and then tap one of the marked squares. Pieces that
+        can move have a thin ring. On a keyboard, use Tab to reach the board, the arrow keys to move
+        around it, Enter or Space to pick up and put down, and Escape to let go.
+      </p>
+    </section>
+
+    <section class="draws" aria-labelledby="draw">
+      <h2 id="draw">When it's a draw</h2>
+      <svg viewBox={`0 0 ${WIDE * SIZE} ${2 * SIZE}`} aria-hidden="true" set:html={DRAWING} />
+      <p>
+        The game is a draw when the same position comes up three times, or when 80 turns go by, 40
+        each, with no capture and no plain piece moved.
+      </p>
+    </section>
+
+    <section class="questions" aria-labelledby="questions">
+      <h2 id="questions">Questions</h2>
+      <div>
+        <h3>Is it free?</h3>
+        <p>Yes. There are no ads, nothing to download and no account to make.</p>
+      </div>
+      <div>
+        <h3>Can two of us play?</h3>
+        <p>
+          Yes, on the same device. Choose two people in Settings, then start a new game and pass the
+          device over after each turn.
+        </p>
+      </div>
+      <div>
+        <h3>Is my game saved?</h3>
+        <p>
+          Yes, after every move, in this browser on this device. Come back later and it will be waiting.
+          It will not follow you to another device, and clearing your browser's data or using a private
+          window means it won't be kept.
+        </p>
+      </div>
+    </section>
   </div>
 </Base>
+
+<style>
+  .draws svg {
+    display: block;
+    width: 100%;
+    max-width: 18rem;
+    margin-bottom: 1.1rem;
+    border: 5px solid #f6e7c8;
+    border-radius: 8px;
+  }
+</style>

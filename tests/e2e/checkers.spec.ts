@@ -525,6 +525,8 @@ test('Settings offers who plays, how the bot plays and your colour', async ({ pa
   await expect(radio(page, 'Normal A fair match')).toBeChecked();
   await expect(radio(page, 'Hard Thinks further ahead')).not.toBeChecked();
   await expect(radio(page, 'Dark, and you start')).toBeChecked();
+  const [who, bot] = await dialog(page).getByRole('group').evaluateAll((all) => all.map((g) => g.getBoundingClientRect().toJSON()));
+  expect(bot!.top - who!.bottom).toBeGreaterThanOrEqual(16);
   await expect(dialog(page)).toContainText('Who plays, and your colour, start with your next game.');
   await expect(dialog(page)).toContainText("This counts from the bot's next turn.");
   await radio(page, 'Two people on this device').check();
@@ -662,4 +664,22 @@ test('the end leaves the last position in view', async ({ page, isMobile }) => {
   else expect(end.x).toBeGreaterThanOrEqual(board.x + board.width);
   expect(end.x + end.width).toBeLessThanOrEqual(size.width);
   await expect(button(page, 'Play again')).toBeInViewport({ ratio: 1 });
+});
+
+test('the page says how to play, when it is a draw and answers the questions', async ({ page }) => {
+  await page.goto('/checkers');
+  await expect(page).toHaveTitle('Checkers: play free against the bot or a friend | Gaming Treasure');
+  await expect(page.locator('meta[name=description]')).toHaveAttribute(
+    'content',
+    'Play Checkers free in your browser, against a bot with three levels or with a friend on the same device. Undo any move as you play. No ads and no sign-up.',
+  );
+  const guide = page.locator('.guide');
+  await expect(guide.locator('h2')).toHaveText(['How to play', "When it's a draw", 'Questions']);
+  await expect(guide.locator('h3')).toHaveText(['Moving pieces', 'Is it free?', 'Can two of us play?', 'Is my game saved?']);
+  await expect(guide.locator('li')).toHaveCount(4);
+  await expect(guide).toContainText('Take all your opponent\'s pieces, or leave them with no move, and you win. Dark goes first.');
+  await expect(guide).toContainText('80 turns go by, 40 each, with no capture and no plain piece moved.');
+  await expect(guide).toContainText('Choose two people in Settings, then start a new game and pass the device over after each turn.');
+  await expect(guide.locator('svg use')).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });

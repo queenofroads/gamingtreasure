@@ -30,9 +30,7 @@ describe('GAMES', () => {
 
   it('marks a game as ready exactly when it has a page', () => {
     const pages = Object.keys(import.meta.glob('../../src/pages/*.astro')).map((path) => path.split('/').at(-1)!.slice(0, -6));
-    // Checkers has its table before it is listed as ready. Part 2 removes this exception.
-    const listed = pages.filter((s) => s !== 'checkers');
-    expect(GAMES.filter((g) => g.ready).map((g) => g.slug)).toEqual(GAMES.map((g) => g.slug).filter((s) => listed.includes(s)));
+    expect(GAMES.filter((g) => g.ready).map((g) => g.slug)).toEqual(GAMES.map((g) => g.slug).filter((s) => pages.includes(s)));
   });
 
   it('gives every game a blurb', () => {

@@ -53,7 +53,7 @@ export const GAMES: GameInfo[] = [
     players: 'Bot or same device',
     aliases: ['draughts'],
     blurb: 'Jump every piece you can and crown your kings.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'chinese-checkers',
