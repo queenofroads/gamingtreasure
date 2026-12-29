@@ -47,8 +47,11 @@ interface Props {
 
 /** Cards of a bot that show in its small fan. Any more lie under the last of them. */
 const FAN = 7;
-/** Where each seat's card lies, in the order drawn: each may cover only what stands before it. */
-const SPOTS = [1, 2, 0, 3];
+/**
+ * The places in the order they are drawn, each over the ones before. In this order no card covers
+ * the rank and suit along the top of another.
+ */
+const SPOTS = [2, 1, 3, 0];
 const NONE: ReadonlySet<string> = new Set();
 const BACK = { id: '', suit: 'S', rank: 1, up: false } as const;
 
@@ -121,7 +124,7 @@ export default function TrickTable(props: Props) {
   const rows = Math.ceil(hand.length / 7) || 1;
 
   return (
-    <div ref={board} class="board trick-board" onKeyDown={walk}>
+    <div ref={board} class="board trick-board" data-over={!!children} onKeyDown={walk}>
       <Seats
         seats={[1, 2, 3].map((seat) => ({
           name: seats[seat]?.name ?? '',

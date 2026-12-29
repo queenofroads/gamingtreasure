@@ -8,6 +8,7 @@ import {
   fullTrick,
   lastTrick,
   legal,
+  reach,
   refusals,
   SAVE,
   scoreSheet,
@@ -428,7 +429,7 @@ for (const won of [true, false]) {
     if (won) await expect(title).toHaveText('You won with the fewest points!');
     else await expect(title).toHaveText(/^(Pearl|Finn|Marlow) won with the fewest points\.$/);
     await expect(title).toBeFocused();
-    await expect(page.locator('.end p')).toContainText(/You \d+, Pearl \d+, Finn \d+, Marlow \d+\./);
+    await expect(page.locator('.end p')).toContainText(/You\s\d+, Pearl\s\d+, Finn\s\d+, Marlow\s\d+\./);
     await expect(page.locator('.end p')).toContainText(`${won ? 1 : 0} ${won ? 'win' : 'wins'} from 1 game on this device.`);
     await expect(status(page)).toContainText(won ? 'You won.' : 'You lost.');
     expect(await stored(page)).toBeNull();
@@ -603,19 +604,19 @@ const fits = (page: Page) =>
     ),
   }));
 
-/** The rank and suit in a card's top left corner are on top of everything. */
-const readable = (page: Page, selector: string) =>
-  page.locator(selector).evaluateAll((all) =>
-    all.filter((el) => {
+/**
+ * How many cards have their rank or suit covered. Both stand in the top left corner of a big card;
+ * a small one has the suit at the top right.
+ */
+const covered = (page: Page, selector: string, small: boolean) =>
+  page.locator(selector).evaluateAll((all, across) => {
+    return all.filter((el) => {
       const { left, top, width, height } = el.getBoundingClientRect();
-      return ![
-        [0.08, 0.06],
-        [0.22, 0.06],
-        [0.08, 0.3],
-        [0.22, 0.3],
-      ].every(([x, y]) => el.contains(document.elementFromPoint(left + width * x!, top + height * y!)));
-    }).length,
-  );
+      return across.some((x) =>
+        [0.06, 0.28].some((y) => !el.contains(document.elementFromPoint(left + width * x, top + height * y))),
+      );
+    }).length;
+  }, small ? [0.08, 0.3, 0.75, 0.92] : [0.08, 0.22]);
 
 for (const [name, position] of [
   ['passing', () => atHand(0)],
@@ -636,8 +637,19 @@ for (const [name, position] of [
       const box = (await one.boundingBox())!;
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     }
-    expect(await readable(page, '.hand .card')).toBe(0);
-    expect(await readable(page, '.spot .card')).toBe(0);
+    // Phone cards stand side by side; big ones overlap and keep their left corner clear.
+    expect(await covered(page, '.hand .card', isMobile)).toBe(0);
+    expect(await covered(page, '.spot .card', isMobile)).toBe(0);
+  });
+}
+
+for (const seat of [0, 1, 2, 3]) {
+  test(`a trick taken by ${NAMES[seat]} covers no rank or suit`, async ({ page, isMobile }) => {
+    await start(page, reach((s) => s.trick.length === 4 && viewFor(s, 0).winner === seat));
+    await hidePage(page, true);
+    await settled(page);
+    await expect(page.locator(`.spot[data-winner][data-seat="${seat}"]`)).toHaveCount(1);
+    expect(await covered(page, '.spot .card', isMobile)).toBe(0);
   });
 }
 

@@ -75,7 +75,8 @@ function describe(before: HeartsState, move: HeartsMove, after: HeartsState): st
 }
 
 const moonLine = (seat: number) => `${NAMES[seat]} shot the moon! 26 points for everyone else.`;
-const totalsLine = (scores: number[]) => scores.map((n, seat) => `${NAMES[seat]} ${n}`).join(', ');
+/** A line never breaks between a name and its total. */
+const totalsLine = (scores: number[]) => scores.map((n, seat) => `${NAMES[seat]}\u00a0${n}`).join(', ');
 
 export default function Table() {
   useLayoutEffect(showCardBack, []);
