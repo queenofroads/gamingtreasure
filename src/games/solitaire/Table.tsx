@@ -1,6 +1,7 @@
 import type { CSSProperties, TargetedPointerEvent } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import Card, { cardName } from '../../components/Card';
+import CardBackChoice, { showCardBack } from '../../table/cardBack';
 import { beginDrag, type Drag, type Offset } from '../../table/drag';
 import { createFlight, reducedMotion } from '../../table/flight';
 import Choice, { readChoice, useChoice } from '../../table/Choice';
@@ -119,6 +120,9 @@ export default function Table() {
     lastTap.current = { id: '', at: 0 };
     motion.current = kind === 'deal' ? { deal: true } : { still: true };
   }
+
+  // Before the page is painted with its first cards.
+  useLayoutEffect(showCardBack, []);
 
   useLayoutEffect(() => {
     const resized = new ResizeObserver(() => game.live() && flight.note(board.current!));
@@ -478,6 +482,7 @@ function Settings() {
         onChange={setDraw}
       />
       <p>This starts with your next deal.</p>
+      <CardBackChoice />
     </>
   );
 }

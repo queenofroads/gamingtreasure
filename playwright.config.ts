@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { FAKE_COFFEE_ADDRESS, HARNESS, PLAIN, WITH_COFFEE } from './tests/e2e/servers';
+import { FAKE_COFFEE_SETUP, HARNESS, PLAIN, WITH_COFFEE } from './tests/e2e/servers';
 
 // The built site, so Astro's dev toolbar never takes part. --ignore-lock keeps the
 // server in the foreground, where Playwright can stop it, even when an agent runs it.
@@ -12,11 +12,11 @@ function serve(url: string, build: string, options: string, env: Record<string, 
   };
 }
 
-// The coffee-test mode takes the coffee address from TEST_COFFEE_URL, so the tests do
+// The coffee-test mode takes the coffee setup from TEST_COFFEE_SETUP, so the tests do
 // not depend on the real one. Its builds stay out of dist/, the folder that goes online.
-const site = (url: string, folder: string, coffeeAddress: string) =>
+const site = (url: string, folder: string, setup: string) =>
   serve(url, 'npm run build -- --mode coffee-test', `--outDir node_modules/.e2e/${folder}`, {
-    TEST_COFFEE_URL: coffeeAddress,
+    TEST_COFFEE_SETUP: setup,
   });
 
 export default defineConfig({
@@ -28,7 +28,7 @@ export default defineConfig({
   ],
   webServer: [
     site(PLAIN, 'plain', ''),
-    site(WITH_COFFEE, 'coffee', FAKE_COFFEE_ADDRESS),
+    site(WITH_COFFEE, 'coffee', JSON.stringify(FAKE_COFFEE_SETUP)),
     // Shared table parts that no finished game uses yet: see tests/harness.
     serve(HARNESS, 'npx astro build', '--config tests/harness/astro.config.mjs'),
   ],

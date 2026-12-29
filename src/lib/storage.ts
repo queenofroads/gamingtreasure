@@ -221,3 +221,8 @@ export function getSetting<T>(key: string, fallback: T): T {
 export function setSetting<T>(key: string, value: T): void {
   keep(settingKey(key), value);
 }
+
+/** True when this device's storage holds the setting, and not just this page's memory. */
+export function isStored<T>(key: string, value: T): boolean {
+  return read(settingKey(key)) === JSON.stringify(value);
+}

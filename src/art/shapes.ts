@@ -127,10 +127,27 @@ export function smallCard(rank: string, name: Suit): string {
   );
 }
 
+const CARD_EDGE = '<rect x="-50" y="-70" width="100" height="140" rx="9" fill="#FFFCF3" stroke="#CDB68C"/>';
+const GROUND = 'x="-43" y="-63" width="86" height="126" rx="5"';
+
 export const cardBack = (place: Place) =>
+  placed(place, `${CARD_EDGE}<rect ${GROUND} fill="#0E3B43"/><rect ${GROUND} fill="url(#p-back)"/>`);
+
+/** The thank-you gift: our chest in gold. Few, bold shapes, so that it reads at 45 pixels wide. */
+export const goldenBack = (place: Place) =>
   placed(
     place,
-    `<rect x="-50" y="-70" width="100" height="140" rx="9" fill="#FFFCF3" stroke="#CDB68C"/><rect x="-43" y="-63" width="86" height="126" rx="5" fill="#0E3B43"/><rect x="-43" y="-63" width="86" height="126" rx="5" fill="url(#p-back)"/>`,
+    `${CARD_EDGE}<rect ${GROUND} fill="#B83D31"/>
+    <rect x="-37.5" y="-57.5" width="75" height="115" rx="4" fill="none" stroke="url(#g-gold)" stroke-width="4.5"/>
+    <ellipse rx="37" ry="42" fill="url(#g-glow)" opacity=".75"/>
+    <g transform="scale(1.1)">
+      <path d="M-29-3V-9C-29-23-19-28-9-28H9C19-28 29-23 29-9V-3Z" fill="url(#g-gold)" stroke="#651D16" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-28-3H28V23Q28 26 25 26H-25Q-28 26-28 23Z" fill="url(#g-gold)" stroke="#651D16" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-17-27V25M17-27V25" stroke="#8E2C22" stroke-width="5"/><path d="M-29-3H29" stroke="#651D16" stroke-width="4"/>
+      <path d="M-8-8H8V5Q8 11 0 14Q-8 11-8 5Z" fill="#FFF9E8" stroke="#651D16" stroke-width="2.5"/>
+      <path d="M0-4a3.4 3.4 0 0 1 1.8 6.3L3 8H-3L-1.8 2.3A3.4 3.4 0 0 1 0-4Z" fill="#651D16"/>
+    </g>
+    ${coin(-18, -40, 8)}${coin(0, -44, 10)}${coin(18, -40, 8)}${coin(-11, 41, 10)}${coin(11, 42, 10)}`,
   );
 
 export const coin = (x: number, y: number, r: number, mark = '') =>
