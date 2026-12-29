@@ -198,7 +198,7 @@ test('a lost game shows the shut chest, counts as played and cannot be taken bac
   await take(page, 3, '3 1 3 1 3 1');
   await expect(page.getByRole('heading', { name: 'The bot got there first.' })).toBeFocused();
   await expect(page.getByText('It took 6 turns. 0 wins from 1 game on this device.')).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Seat 1 took 3. You lost.');
+  await expect(page.getByRole('status')).toHaveText('Seat 1 took 1. You lost.');
   await expect(page.locator('.chest use')).toHaveCount(2);
   await expect(page.locator('.chest use').first()).toHaveAttribute('href', '#chest-shut');
   await expect(button(page, 'Undo')).toBeDisabled();
