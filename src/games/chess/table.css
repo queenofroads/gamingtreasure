@@ -1,0 +1,233 @@
+.chess {
+  /* What stands above the board on screen: the site's name and the bar. */
+  --above: 8.4rem;
+  --players: 5.3rem;
+  --say: 2rem;
+  /* Never so low that a square is too small to tap: the page scrolls instead. */
+  --room: max(22.25rem, 100svh - var(--above) - var(--players) - var(--say) - 1.5rem);
+  /* The bar's words line up with the board. */
+  --board-width: calc(8 * var(--square) + 2 * var(--rim));
+}
+.chess .board {
+  padding: 0.25rem var(--edge) 0.75rem;
+}
+.chess .players {
+  height: var(--players);
+}
+.chess .seats {
+  max-width: max(var(--board-width), 24rem);
+  padding: 0;
+}
+.chess .seats strong {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.chess .seats strong svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.3rem;
+}
+/*
+ * As high with nothing taken as with fifteen pieces, so that nothing moves. The column is no wider
+ * than the player's box, or the pieces would not close up.
+ */
+.chess .seats li {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1.5rem 1.2em;
+}
+/* Fifteen pieces do not fit side by side on a phone: they close up and overlap rather than wrap. */
+.taken {
+  display: flex;
+  min-width: 0;
+  height: 1.5rem;
+}
+.taken > span[aria-hidden] {
+  flex: 0 1 1.1rem;
+  min-width: 0;
+}
+/* The last is shown whole, so that none reaches past the line. */
+.taken > span[aria-hidden]:has(+ .visually-hidden) {
+  flex: 0 0 1.45rem;
+}
+.taken svg {
+  display: block;
+  width: 1.45rem;
+  height: 1.5rem;
+}
+.chess .say {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--say);
+  margin: 0.55rem 0 0;
+  color: var(--sand);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* The end stands below the board, in place of the line there, so the last position stays in view. */
+.chess .stage {
+  position: relative;
+  width: var(--board-width);
+  margin-inline: auto;
+}
+.chess .board:has(.over) .say {
+  display: none;
+}
+.chess .over {
+  padding-top: 0.75rem;
+}
+.chess .end {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.75rem;
+  text-align: left;
+}
+.chess .end > div {
+  display: contents;
+}
+.chess .chest {
+  grid-row: 1 / 3;
+  width: 5.5rem;
+}
+.chess .end h2 {
+  align-self: end;
+  font-size: 1.6rem;
+}
+.chess .end p {
+  align-self: start;
+  margin: 0.2rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+.chess .end-actions {
+  grid-column: 1 / -1;
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+
+/*
+ * Beside the board where there is room: a wide table, or any screen lying on its side,
+ * where the board is bound by the height and would push the end out of sight.
+ */
+@media (orientation: landscape) {
+  @container (min-width: 38rem) {
+    .chess .over {
+      position: absolute;
+      top: 50%;
+      left: calc(100% + 1.25rem);
+      width: min(17rem, (100cqw - var(--board-width)) / 2 - 2rem);
+      padding: 0;
+      transform: translateY(-50%);
+    }
+    .chess .end {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      text-align: center;
+    }
+    .chess .end > div {
+      display: block;
+    }
+    .chess .chest {
+      width: min(13rem, 100%);
+    }
+    .chess .end h2 {
+      font-size: 2.25rem;
+    }
+    .chess .end p {
+      margin: 0.6rem auto 1rem;
+      font-size: 1rem;
+    }
+  }
+}
+/* A phone lying on its side: all of the end fits the height of the screen. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  @container (min-width: 38rem) {
+    .chess .over {
+      left: calc(100% + 0.75rem);
+      width: min(17rem, (100cqw - var(--board-width)) / 2 - 1rem);
+    }
+    .chess .chest {
+      width: 5rem;
+    }
+    .chess .end h2 {
+      font-size: 1.35rem;
+    }
+    .chess .end p {
+      margin: 0.3rem auto 0.5rem;
+      font-size: 0.875rem;
+    }
+    .chess .end-actions {
+      gap: 0.5rem;
+      margin-top: 0;
+    }
+  }
+}
+
+@media (max-width: 40rem) {
+  .chess {
+    --above: 7.2rem;
+  }
+}
+
+/* Two questions that follow straight on from each other. */
+.chess .choice + .choice {
+  margin-top: 1.4rem;
+}
+
+/* The four pieces a pawn can become, on the board beside it. */
+.chess .promote {
+  --width: min(18rem, 8 * var(--square));
+  position: absolute;
+  z-index: 40;
+  left: clamp(
+    var(--rim),
+    var(--rim) + (var(--column) + 0.5) * var(--square) - var(--width) / 2,
+    var(--rim) + 8 * var(--square) - var(--width)
+  );
+  bottom: calc(var(--rim) + (8 - var(--row)) * var(--square) + 3px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  width: var(--width);
+  padding: 4px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: var(--lagoon-deep);
+  box-shadow: 0 10px 22px rgb(4 26 32 / 0.6);
+}
+.chess .promote[data-below] {
+  top: calc(var(--rim) + (var(--row) + 1) * var(--square) + 3px);
+  bottom: auto;
+}
+.chess .promote button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--sand);
+  color: var(--ink);
+  font: 700 0.8125rem/1.1 var(--body);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.chess .promote button:hover {
+  background: #fff8e6;
+}
+.chess .promote button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px var(--ink);
+}
+.chess .promote svg {
+  width: var(--square);
+  height: var(--square);
+}

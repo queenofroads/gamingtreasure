@@ -1,0 +1,19 @@
+---
+import { CHESS_PIECES } from '../art/chess';
+import Table from '../games/chess/Table';
+import Base from '../layouts/Base.astro';
+import TableArt from '../table/TableArt.astro';
+import '../table/guide.css';
+---
+
+<Base title="Chess | Gaming Treasure" description="Play Chess in your browser.">
+  <TableArt more={CHESS_PIECES} />
+  <noscript><p class="no-script">Chess needs JavaScript. Turn it on in your browser to play.</p></noscript>
+  <Table client:load />
+
+  <div class="guide">
+    <section class="how" aria-labelledby="rules">
+      <h2 id="rules">How to play</h2>
+    </section>
+  </div>
+</Base>
