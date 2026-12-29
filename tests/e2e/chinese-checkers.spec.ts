@@ -595,6 +595,36 @@ for (const players of [2, 6] as const) {
   });
 }
 
+for (const players of [3, 6] as const) {
+  test(`with ${players} players the count and whose turn it is never print over each other`, async ({ page }) => {
+    await page.addInitScript(([key, n]) => localStorage.setItem(key as string, String(n)), [COUNT, players] as const);
+    await open(page);
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, height] of [[1280, 800], [768, 1024], [360, 740], [320, 568], [740, 360], [667, 375]] as const) {
+      await page.setViewportSize({ width, height });
+      for (const status of ['Thinking', 'To play']) {
+        const bad = await seats(page).evaluateAll((all, status) => {
+          return all.flatMap((li, seat) => {
+            const em = li.querySelector('em')!;
+            const count = li.querySelector('span:not(.of, .visually-hidden)')!;
+            const was = em.textContent;
+            em.textContent = status;
+            // The longest count there is.
+            count.firstChild!.textContent = '10';
+            const [a, b] = [count.getBoundingClientRect(), em.getBoundingClientRect()];
+            const inside = li.getBoundingClientRect();
+            const over = a.width > 1 && a.left + count.scrollWidth > b.left && a.top < b.bottom && b.top < a.bottom;
+            const out = b.right > inside.right + 0.5;
+            em.textContent = was;
+            return over || out ? [`seat ${seat}`] : [];
+          });
+        }, status);
+        expect(bad, `${width}x${height} ${status}`).toEqual([]);
+      }
+    }
+  });
+}
+
 test('the board is the same size before the pieces are there', async ({ page, browser, baseURL }) => {
   const bare = await browser.newPage({ javaScriptEnabled: false, viewport: page.viewportSize()!, baseURL });
   await bare.goto('/chinese-checkers');

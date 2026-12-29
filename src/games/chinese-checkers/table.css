@@ -55,6 +55,14 @@
   grid-area: 2 / 2;
   white-space: nowrap;
 }
+/* Narrow seats have no room for both, so the status stands in for the count while there is one. */
+.chinese-checkers .players:has(li:nth-child(3)) li:has(em:not(:empty)) span:not(.of, .visually-hidden) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .chinese-checkers .man {
   flex: none;
   width: 1.1rem;
