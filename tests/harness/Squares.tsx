@@ -21,7 +21,7 @@ export default function Squares() {
           flipped={false}
           pieces={[piece('mine', 36), piece('theirs', 27), piece('king', 4)]}
           selected={36}
-          targets={new Set([27, 28])}
+          targets={new Set([27, 28, 56])}
           movable={new Set([36])}
           last={[11, 27]}
           alert={4}

@@ -41,3 +41,14 @@ test('a piece that can be taken has four corner brackets, unlike the picked one 
   // The last move's corners are drawn another way, under the piece.
   expect((await style(page, 'd5', '::before')).image).toContain('linear-gradient');
 });
+
+test('a target keeps its letter and number, and takes no marks meant for cards', async ({ page }) => {
+  // Written by the stylesheet in the last thing on the square, which the card tables' rules look for.
+  const content = (name: string, part: string, pseudo: string) =>
+    at(page, name).locator(part).evaluate((el, p) => getComputedStyle(el, p).content, pseudo);
+  expect(await content('a1', '.rank', '::before')).toBe('"1"');
+  expect(await content('a1', '.file', '::before')).toBe('"a"');
+  expect(await content('a1', '.file', '::after')).toBe('none');
+  expect(await content('d5', '.piece', '::after')).toBe('none');
+  expect(await content('d5', '.piece', '::before')).toBe('none');
+});

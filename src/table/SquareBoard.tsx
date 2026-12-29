@@ -198,7 +198,8 @@ export default function SquareBoard(props: Props) {
         data-piece={!!piece || undefined}
         data-selected={isSelected || undefined}
         data-movable={canMove || undefined}
-        data-target={isTarget || undefined}
+        // Not "true", which is what the card tables' rules for a target look for.
+        data-target={isTarget ? '' : undefined}
         data-last={last.includes(square) || undefined}
         onFocus={() => setCursor(square)}
       >
