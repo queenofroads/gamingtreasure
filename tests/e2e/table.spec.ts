@@ -20,6 +20,12 @@ const thinking = (page: Page) => page.getByText('Thinking', { exact: true });
 const LATE = 2500;
 
 async function open(page: Page, query = '') {
+  // A kept game takes no seed from the address, so fix the one it draws: 3, which deals 12.
+  if (query.includes('keep=yes')) {
+    await page.addInitScript(() => {
+      crypto.getRandomValues = (array) => (new Uint32Array(array!.buffer).fill(3), array);
+    });
+  }
   await page.goto(`/?seed=3${query}`);
   await expect(taken(page)).toHaveAttribute('data-taken', '');
 }
@@ -270,6 +276,25 @@ test('a kept game is shown again when it is over, counted once, until its day is
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(await stored(page, SAVE)).toBeNull();
   expect(await stored(page, STATS)).toEqual({ played: 1, won: 0 });
+});
+
+test('a seed in the address neither replays a kept game nor is dealt from', async ({ page }) => {
+  await open(page, '&keep=yes&trick=throws&day=5');
+  await take(page, 3, '3 1');
+  // Unfinished, then finished: the save wins over the seed both times.
+  await page.goto('/?seed=4&keep=yes&trick=throws&day=5');
+  await expect(taken(page)).toHaveAttribute('data-taken', '3 1');
+  await take(page, 3, '3 1 3 1');
+  await take(page, 3, '3 1 3 1 3 1');
+  await page.goto('/?seed=3&keep=yes&trick=throws&day=5');
+  await expect(taken(page)).toHaveAttribute('data-taken', '3 1 3 1 3 1');
+  await expect(page.getByText('It took 6 turns. 0 wins from 1 game on this device.')).toBeVisible();
+  expect(await stored(page, STATS)).toEqual({ played: 1, won: 0 });
+
+  // With nothing saved, seed 0 would deal 9.
+  await page.evaluate((key) => localStorage.removeItem(key), SAVE);
+  await page.goto('/?seed=0&keep=yes&day=5');
+  await expect(page.getByText('12 left on day 5')).toBeVisible();
 });
 
 test("an earlier day's unfinished game counts as played and makes way for today's", async ({ page }) => {

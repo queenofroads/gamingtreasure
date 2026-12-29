@@ -125,6 +125,7 @@ const thinking = useBots({
 
 Treasure Word uses `keepFinished: true`, `newGame={false}` on Frame, no `onAgain`, and Share in `action`.
 
+- A `?seed=` in the address is ignored: the save always comes first, and a new game gets a random seed.
 - A finished word is saved marked `finished`, so the homepage does not offer to continue it.
 
 - `outOfDate: (s) => s.day !== today()`, and nothing more. A finished word of yesterday is out of date
