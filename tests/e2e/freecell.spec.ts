@@ -360,7 +360,11 @@ test('a position with no moves says so, and Undo still works', async ({ page }) 
   await expect(page.getByRole('status')).toContainText('No moves left.');
   await settled(page);
   const last = (await pile(page, 'tableau-0').locator('[data-card]').last().boundingBox())!;
-  expect((await notice.boundingBox())!.y).toBeGreaterThan(last.y + last.height);
+  const said = (await notice.boundingBox())!;
+  expect(said.y).toBeGreaterThan(last.y + last.height);
+  // All of it in the window, though it may take two lines.
+  expect(said.y + said.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  expect(Math.abs(said.x + said.width / 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(1);
   await button(page, 'Undo').click();
   await expect(notice).toHaveCount(0);
   await expect(pile(page, 'tableau-7').locator('[data-card="H3"]')).toHaveCount(1);

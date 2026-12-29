@@ -10,10 +10,14 @@
    */
   --card-width: max(2.4rem, min((100cqw - 2 * var(--edge) - 8 * var(--gap)) / 8, 10.8svh, 7.2rem));
   --row-gap: calc(var(--card-width) * 0.2);
-  /* Height left for the columns, never less than a long run needs to stay readable. */
-  --room: max(
-    calc(100svh - var(--above) - var(--card-height) - var(--row-gap) - var(--line) - 1rem),
-    calc(var(--card-height) * 3)
+  /*
+   * Height left for the columns, never less than a long run needs to stay readable. On a tall
+   * narrow screen it stops at what the longest column takes, so what stands under it stays near.
+   */
+  --room: clamp(
+    var(--card-height) * 3,
+    100svh - var(--above) - var(--card-height) - var(--row-gap) - var(--line) - 1.5rem,
+    var(--card-height) * 6.5
   );
   --board-width: calc(8 * var(--card-width) + 8 * var(--gap));
 }
@@ -73,6 +77,10 @@
   line-height: 1.3;
   text-align: center;
   text-wrap: balance;
+}
+/* Or its gap would push what is beside it off centre. */
+.freecell .words:empty {
+  display: none;
 }
 .freecell .stuck {
   padding: 0.25rem 0.9rem;
