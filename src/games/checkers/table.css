@@ -118,3 +118,8 @@
     --above: 7.2rem;
   }
 }
+
+/* Two questions that follow straight on from each other. */
+.checkers .choice + .choice {
+  margin-top: 1.4rem;
+}
