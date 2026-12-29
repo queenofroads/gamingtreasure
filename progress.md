@@ -166,3 +166,8 @@ Four in a Row built on claude/table-four (cba8f48), Opus checker's must-fix and 
   19 skipped
   1141 passed (12.3m)
 MAIN at cba8f48 (eleven games) on the owner's yes; preview updated to 1798567764-027e. Left to build: Chinese Checkers, Spades.
+Chinese Checkers built on claude/table-star (a77dff2), Opus checker's must-fix fixed; full e2e below. Twelve games when joined; waiting for the owner's yes for main. Minor open: 'Bot Night' cut off at 320px with 3 players; sideways phones must scroll.
+  ✓  1268 [phone] › tests/e2e/table.spec.ts:426:1 › a page without cards does not carry the pack (85ms)
+
+  21 skipped
+  1247 passed (13.1m)
