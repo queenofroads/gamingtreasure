@@ -202,7 +202,7 @@ test('a tie for the lightest hand is a draw', async ({ page }) => {
   await open(page);
   await button(page, 'Pass').click();
   await expect(heading(page, 'You share the treasure.')).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('It is a draw.');
+  await expect(page.getByRole('status')).toHaveText('Pearl passed. It is a draw.');
   expect(await stored(page, STATS)).toEqual({ played: 1, won: 0 });
 });
 
@@ -248,6 +248,16 @@ test('a first turn that has only drawn is saved and asked about', async ({ page 
   await button(page, 'Draw a card').click();
   await expect(hand(page)).toHaveAccessibleName('Your hand, 8 cards');
   expect((await stored(page, SAVE)).data.hands[0]).toHaveLength(8);
+  await button(page, 'New game').click();
+  await expect(page.getByRole('dialog', { name: 'Bury this game and deal a new one?' })).toBeVisible();
+});
+
+test('a draw that shuffles the pile is progress too, though it leaves few cards in the hand and one in the pile', async ({ page }) => {
+  await seed(page, position({ hands: ['D3', 'S5'], top: 'H8', suit: 'S', reshuffles: 0 }));
+  await open(page);
+  await button(page, 'Draw a card').click();
+  await expect(hand(page)).toHaveAccessibleName('Your hand, 2 cards');
+  expect((await stored(page, SAVE)).data).toMatchObject({ reshuffles: 1, discard: [{ id: 'H8' }] });
   await button(page, 'New game').click();
   await expect(page.getByRole('dialog', { name: 'Bury this game and deal a new one?' })).toBeVisible();
 });

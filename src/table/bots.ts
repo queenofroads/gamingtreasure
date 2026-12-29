@@ -10,8 +10,11 @@ const PAUSE = 700;
 interface BotConfig<S, M, V> {
   game: Game<S, M>;
   engine: TurnEngine<S, M>;
-  /** Asked at every drawing, so a setting may turn a bot into a person. */
-  isBot: (seat: number) => boolean;
+  /**
+   * Must not depend on a setting, which can change in the middle of a game. Where people can share
+   * the device the position knows it: see people.ts.
+   */
+  isBot: (seat: number, s: S) => boolean;
   viewFor: (s: S, seat: number) => V;
   level?: () => BotLevel;
   chooseMove: ChooseMove<V, M>;
@@ -30,7 +33,7 @@ export function useBots<S, M, V>(config: BotConfig<S, M, V>): number | null {
 
   const { state, result } = config.game;
   const turn = state && result === 'playing' ? config.engine.turn(state) : null;
-  const bot = turn !== null && config.isBot(turn) ? turn : null;
+  const bot = turn !== null && config.isBot(turn, state!) ? turn : null;
 
   // Not remade with each drawing, as it holds the worker.
   useEffect(() => () => line.current?.close(), []);

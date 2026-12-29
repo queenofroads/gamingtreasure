@@ -52,8 +52,8 @@ const topOf = (s: CrazyEightsState) => s.discard.at(-1)!;
 const cardCount = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
 
 /**
- * True once the person has acted, who always goes first. A first turn may only have drawn
- * cards, which leaves the pile as it was.
+ * True once the person has acted, who always goes first. Drawing a card leaves the pile as it
+ * was, and drawing after a shuffle leaves one card in it however long the game has run.
  */
 const started = (s: CrazyEightsState) =>
   crazyEights.turn(s) !== 0 ||

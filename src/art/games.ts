@@ -12,6 +12,7 @@ const GROUNDS = {
   hea: ['#FBEFD6', '#E8CFA0'],
   cra: ['#B4DFCF', '#6FB29F'],
   che: ['#1B5A63', '#0A2F37'],
+  chi: ['#F0745D', '#B23A2D'],
   fou: ['#D3EDE2', '#93CBB9'],
   sud: ['#EE715B', '#BF4133'],
   han: ['#1D5E6B', '#7FBFAF'],
@@ -24,7 +25,7 @@ const GROUNDS = {
  */
 export const GROUND_DEFS = Object.entries(GROUNDS)
   .map(([id, [from, to]]) => `<linearGradient id="b-${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`)
-  .join('');
+  .join('') + `<linearGradient id="g-seaglass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#CDEBDD"/><stop offset=".5" stop-color="#6FB29F"/><stop offset="1" stop-color="#2E8580"/></linearGradient>`;
 
 const ground = (id: keyof typeof GROUNDS) => `<rect width="320" height="240" fill="url(#b-${id})"/>`;
 
@@ -120,6 +121,78 @@ const checkers = () => {
     disc(5, 2, true) + disc(2, 3, true) + disc(0, 3, true) + disc(4, 3, true, true) +
     `<path d="M238 162L150 77" stroke="${GOLD}" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 13"/><circle cx="128" cy="56" r="26" fill="none" stroke="${GOLD}" stroke-width="5" stroke-dasharray="9 8"/>` +
     `<rect width="320" height="240" fill="url(#g-shade)" opacity=".5"/>`
+  );
+};
+
+const chineseCheckers = () => {
+  // Holes as (q, r): r rows below the centre and q along the row. The star is two triangles.
+  const spots = range(17).flatMap((i) =>
+    range(17)
+      .map((j) => [j - 8, i - 8] as const)
+      .filter(([q, r]) => Math.max(q, r, -q - r) <= 4 || Math.min(q, r, -q - r) >= -4),
+  );
+  // The board is turned a little and leans away, so places are worked out rather than transformed.
+  const turn = Math.PI / 10;
+  const project = (x: number, y: number): [number, number] => [
+    Math.round((160 + 17.6 * (x * Math.cos(turn) - y * Math.sin(turn))) * 10) / 10,
+    Math.round((117 + 15.2 * (x * Math.sin(turn) + y * Math.cos(turn))) * 10) / 10,
+  ];
+  const at = (q: number, r: number) => project(q + r / 2, (r * Math.sqrt(3)) / 2);
+  const outline = (radius: number, inner: number) =>
+    `M${range(12)
+      .map((i) => {
+        const angle = (i * Math.PI) / 6 - Math.PI / 2;
+        const far = i % 2 ? inner : radius;
+        return project(far * Math.cos(angle), far * Math.sin(angle)).join(' ');
+      })
+      .join('L')}Z`;
+  const slab = (dx: number, dy: number, colour: string, extra = '') =>
+    `<path d="${outline(8.05, 4.75)}" transform="translate(${dx} ${dy})" fill="${colour}" stroke="${colour}" stroke-width="8" stroke-linejoin="round"${extra}/>`;
+  const holes = spots
+    .map(([q, r]) => {
+      const [x, y] = at(q, r);
+      return `<ellipse cx="${x}" cy="${y}" rx="5.4" ry="4.7" fill="#9A6420"/><ellipse cx="${x}" cy="${y + 1.2}" rx="4.4" ry="3.3" fill="#C58A3A"/>`;
+    })
+    .join('');
+  const marble = (x: number, y: number, colour: 'coral' | 'gold' | 'seaglass') => {
+    const edge = { coral: '#8E2C22', gold: '#8A5706', seaglass: '#155157' }[colour];
+    return `<circle cx="${x}" cy="${y}" r="11.5" fill="${edge}"/><circle cx="${x}" cy="${y - 1}" r="10.2" fill="url(#g-${colour})"/><ellipse cx="${x - 3.2}" cy="${y - 4.8}" rx="3.4" ry="2.3" transform="rotate(-35 ${x - 3.2} ${y - 4.8})" fill="#fff" opacity=".8"/>`;
+  };
+  // Listed from the far side of the board to the near one, so nearer marbles overlap.
+  const pieces = (
+    [
+      // Top point.
+      [4, -8, 'seaglass'], [3, -7, 'seaglass'], [4, -7, 'seaglass'], [2, -6, 'seaglass'], [4, -6, 'seaglass'],
+      // Bottom right point.
+      [5, 0, 'gold'], [6, -1, 'gold'], [7, -3, 'gold'], [7, -4, 'gold'], [8, -4, 'gold'], [6, -3, 'gold'],
+      // Bottom left point.
+      [-4, 8, 'coral'], [-4, 7, 'coral'], [-3, 7, 'coral'], [-4, 6, 'coral'], [-3, 5, 'coral'], [-2, 5, 'coral'],
+      // The marble being hopped over.
+      [0, 0, 'seaglass'],
+    ] as const
+  )
+    .map(([q, r, colour]) => ({ place: at(q, r), colour }))
+    .sort((a, b) => a.place[1] - b.place[1])
+    .map(({ place: [x, y], colour }) => `<ellipse cx="${x + 4}" cy="${y + 4}" rx="11.5" ry="9" fill="#06222A" opacity=".28"/>${marble(x, y - 3, colour)}`)
+    .join('');
+  // A coral marble hops over its neighbour. The trail is the first part of an arc to the far hole,
+  // and the marble has just passed the top of it.
+  const [fx, fy] = at(1, 0);
+  const [tx, ty] = at(-1, 0);
+  const t = 0.64;
+  const [cx, cy] = [(fx + tx) / 2 + 2, (fy + ty) / 2 - 108];
+  const [qx, qy] = [fx + (cx - fx) * t, fy + (cy - fy) * t];
+  const [hx, hy] = [qx + (cx + (tx - cx) * t - qx) * t, qy + (cy + (ty - cy) * t - qy) * t];
+  return (
+    ground('chi') +
+    slab(6, 17, '#06222A', ' opacity=".22"') +
+    slab(0, 8, '#C98412') +
+    slab(0, 0, 'url(#g-ivory)') +
+    holes +
+    `<ellipse cx="${tx}" cy="${ty}" rx="11" ry="9" fill="none" stroke="#B83D31" stroke-width="3.5" stroke-dasharray="6 5"/>` +
+    pieces +
+    `<path d="M${fx} ${fy}Q${qx} ${qy} ${hx} ${hy}" fill="none" stroke="#B83D31" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="5 11"/>` +
+    `<g transform="translate(${hx} ${hy}) scale(1.4) translate(${-hx} ${-hy})">${marble(hx, hy, 'coral')}</g>`
   );
 };
 
@@ -275,6 +348,7 @@ export const ART: Record<string, () => string> = {
   hearts,
   'crazy-eights': crazyEights,
   checkers,
+  'chinese-checkers': chineseCheckers,
   chess,
   'four-in-a-row': fourInARow,
   minesweeper,
