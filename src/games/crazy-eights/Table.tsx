@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import Card, { cardName } from '../../components/Card';
 import { useBots } from '../../table/bots';
+import CardBackChoice, { showCardBack } from '../../table/cardBack';
 import Choice, { readChoice, useChoice } from '../../table/Choice';
 import End from '../../table/End';
 import { createFlight } from '../../table/flight';
@@ -163,6 +164,9 @@ export default function Table() {
     }[open];
     return `${said} ${next}`;
   }
+
+  // Before the page is painted with its first cards.
+  useLayoutEffect(showCardBack, []);
 
   useLayoutEffect(() => {
     const resized = new ResizeObserver(() => {
@@ -589,6 +593,7 @@ function Settings() {
         onChange={setBots}
       />
       <p>This starts with your next game.</p>
+      <CardBackChoice />
     </>
   );
 }

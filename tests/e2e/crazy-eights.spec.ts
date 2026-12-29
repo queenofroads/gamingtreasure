@@ -596,6 +596,59 @@ test.describe('accessibility', () => {
   }
 });
 
+test.describe('the Golden Chest card back', () => {
+  const shown = (page: Page) => page.locator('#card-back-shown');
+  const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings' });
+  const choice = (page: Page) => settings(page).getByRole('group', { name: 'Card back' });
+  const unlock = (page: Page) =>
+    page.addInitScript(() => localStorage.setItem('gt:setting:golden-chest', 'true'));
+  /** The stock and a bot's small fan, as they look. */
+  const backs = async (page: Page) => {
+    await page.evaluate(() => document.fonts.ready);
+    await settled(page);
+    return [await stock(page).screenshot(), await seats(page).nth(1).locator('.fan').screenshot()];
+  };
+
+  test('is not shown or spoken of until the gift is unlocked', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('gt:setting:card-back', '"golden"'));
+    await open(page, DEAL);
+    await expect(shown(page)).toHaveAttribute('href', '#card-back-plain');
+    await button(page, 'Settings').click();
+    await expect(settings(page)).toBeVisible();
+    await expect(choice(page)).toHaveCount(0);
+    expect(await settings(page).innerText()).not.toMatch(/card back|golden|gift/i);
+  });
+
+  test('is on the stock and the small cards once unlocked', async ({ page }) => {
+    await open(page, DEAL);
+    const plain = await backs(page);
+    await unlock(page);
+    await open(page, DEAL);
+    await expect(shown(page)).toHaveAttribute('href', '#card-back-golden');
+    const golden = await backs(page);
+    golden.forEach((look, i) => expect(look.equals(plain[i]!)).toBe(false));
+  });
+
+  test('can be put away at once, with the game unchanged', async ({ page }) => {
+    await unlock(page);
+    await seed(page, table());
+    await open(page);
+    await inHand(page, 'S5').click();
+    await myTurn(page);
+    await settled(page);
+    const game = () =>
+      page.evaluate((key) => [localStorage.getItem(key), document.querySelector('.crazy-eights .board')!.innerHTML], SAVE);
+    const before = await game();
+    await button(page, 'Settings').click();
+    await expect(choice(page).getByRole('radio', { name: /^Golden Chest Your thank-you gift/ })).toBeChecked();
+    // It comes last.
+    await expect(settings(page).getByRole('group').last()).toHaveAccessibleName('Card back');
+    await choice(page).getByRole('radio', { name: /^Classic The blue pattern/ }).check();
+    await expect(shown(page)).toHaveAttribute('href', '#card-back-plain');
+    expect(await game()).toEqual(before);
+  });
+});
+
 test('Rules jumps to the rules', async ({ page }) => {
   await open(page);
   await page.getByRole('link', { name: 'Rules' }).click();
