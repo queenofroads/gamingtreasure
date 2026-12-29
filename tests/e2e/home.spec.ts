@@ -40,6 +40,14 @@ test(`all ${GAMES.length} games are listed and only those that are ready are lin
   await expect(tiles(page).filter({ hasText: 'Crazy Eights' })).toContainText('You + 1 to 3 bots');
 });
 
+test('the FreeCell tile opens FreeCell', async ({ page }) => {
+  await page.goto('/');
+  await tiles(page).getByRole('link', { name: /FreeCell/ }).click();
+  await expect(page).toHaveURL((url) => url.pathname.replace(/\/$/, '') === '/freecell');
+  await expect(page.getByRole('heading', { level: 1, name: 'FreeCell' })).toBeAttached();
+  await expect(page.locator('[data-card]')).toHaveCount(52);
+});
+
 test('searching finds a game by another name', async ({ page }) => {
   await page.goto('/');
   await search(page).fill('klondike');

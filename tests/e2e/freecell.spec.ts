@@ -498,3 +498,17 @@ test('there are no console errors and no requests to other sites', async ({ page
     requested.filter((url) => !url.startsWith('data:') && new URL(url).origin !== new URL(baseURL!).origin),
   ).toEqual([]);
 });
+
+test('the page gives the rules and the questions, and its words pass axe', async ({ page }) => {
+  await open(page);
+  for (const name of ['How to play', 'How many cards can move together', 'Questions']) {
+    await expect(page.getByRole('region', { name })).toBeVisible();
+  }
+  await expect(page.locator('.draws svg')).toHaveCount(2);
+  await page.getByRole('link', { name: 'Rules' }).click();
+  await expect(page.getByRole('heading', { name: 'How to play' })).toBeInViewport();
+  const { violations, passes } = await new AxeBuilder({ page }).include('.guide').analyze();
+  expect(passes.length).toBeGreaterThan(0);
+  expect(violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
