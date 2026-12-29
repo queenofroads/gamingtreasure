@@ -26,12 +26,18 @@ class FakeWorker {
   }
 }
 
+/** The newest one that was started. */
 let worker: FakeWorker;
-const line = (chooseMove: (view: View) => number = double, start = () => worker as unknown as Worker) =>
+let started = 0;
+const startAnother = () => {
+  started++;
+  return (worker = new FakeWorker()) as unknown as Worker;
+};
+const line = (chooseMove: (view: View) => number = double, start: () => Worker = startAnother) =>
   createBotLine<View, number>(start, chooseMove);
 
 beforeEach(() => {
-  worker = new FakeWorker();
+  started = 0;
   vi.useFakeTimers();
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => setTimeout(run, 16));
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -56,18 +62,48 @@ describe('questions to a bot in the background', () => {
     expect(answered).toHaveBeenLastCalledWith('two');
   });
 
-  it('are forgotten when a newer one is asked or the question is dropped', () => {
+  it('are forgotten when a newer one is asked or the question is dropped, even by a late message', () => {
     const bot = line();
     const [first, second] = [vi.fn(), vi.fn()];
     bot.ask(ask(1), first);
+    const old = worker;
     bot.ask(ask(2), second);
+    old.says({ id: old.asked[0]!.id, move: 'late' });
     worker.says({ ready: true });
-    worker.says({ id: worker.asked[0]!.id, move: 'late' });
+    bot.drop();
+    worker.says({ id: worker.asked[0]!.id, move: 'later' });
+    old.fails();
+    vi.runAllTimers();
     expect(first).not.toHaveBeenCalled();
     expect(second).not.toHaveBeenCalled();
+  });
+
+  it('do not wait for a dropped one: a busy worker is ended and the next question starts another', () => {
+    const bot = line();
+    const answered = vi.fn();
+    bot.ask(ask(1), answered);
+    worker.says({ ready: true });
+    const busy = worker;
     bot.drop();
-    worker.says({ id: worker.asked[1]!.id, move: 'later' });
-    expect(second).not.toHaveBeenCalled();
+    expect(busy.terminated).toBe(true);
+    expect(started).toBe(1);
+    bot.ask(ask(2), answered);
+    expect(started).toBe(2);
+    worker.says({ ready: true });
+    worker.says({ id: worker.asked[0]!.id, move: 'two' });
+    expect(answered).toHaveBeenCalledExactlyOnceWith('two');
+  });
+
+  it('keep the same worker once it has answered', () => {
+    const bot = line();
+    for (const n of [1, 2]) {
+      bot.ask(ask(n), vi.fn());
+      worker.says({ id: worker.asked.at(-1)!.id, move: 'one' });
+      bot.drop();
+    }
+    vi.runAllTimers();
+    expect(started).toBe(1);
+    expect(worker.terminated).toBe(false);
   });
 
   it('take one answer each', () => {
@@ -112,8 +148,7 @@ describe('without a working worker the page answers', () => {
   });
 
   it('when it reports that it failed to load, from then on', () => {
-    const start = vi.fn(() => worker as unknown as Worker);
-    const bot = line(double, start);
+    const bot = line();
     const answered = vi.fn();
     bot.ask(ask(4), answered);
     worker.fails();
@@ -122,7 +157,7 @@ describe('without a working worker the page answers', () => {
     bot.ask(ask(5), answered);
     vi.runAllTimers();
     expect(answered).toHaveBeenLastCalledWith(10);
-    expect(start).toHaveBeenCalledOnce();
+    expect(started).toBe(1);
   });
 
   it('when it never says that it is ready', () => {
@@ -133,14 +168,28 @@ describe('without a working worker the page answers', () => {
     expect(worker.terminated).toBe(true);
   });
 
-  it('but a worker that is ready may take its time', () => {
+  it('when a worker that was ready goes silent, though it may take its time', () => {
+    const bot = line();
     const answered = vi.fn();
-    line().ask(ask(4), answered);
+    bot.ask(ask(4), answered);
     worker.says({ ready: true });
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(25_000);
     expect(answered).not.toHaveBeenCalled();
-    worker.says({ id: worker.asked[0]!.id, move: 8 });
-    expect(answered).toHaveBeenCalledExactlyOnceWith(8);
+    worker.says({ id: worker.asked[0]!.id, move: 'slow' });
+    expect(answered).toHaveBeenCalledExactlyOnceWith('slow');
+
+    // The limit is for one question, not for all of them together.
+    vi.advanceTimersByTime(60_000);
+    bot.ask(ask(5), answered);
+    vi.advanceTimersByTime(25_000);
+    expect(answered).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(10_000);
+    expect(answered).toHaveBeenLastCalledWith(10);
+    expect(worker.terminated).toBe(true);
+    bot.ask(ask(6), answered);
+    vi.runAllTimers();
+    expect(answered).toHaveBeenLastCalledWith(12);
+    expect(started).toBe(1);
   });
 
   it('and drops the question in the same way', () => {

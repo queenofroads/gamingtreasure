@@ -57,7 +57,7 @@ To see the same Solitaire deal every time, add a number to the address: `/solita
 | `src/styles/` | Colours, type and buttons used everywhere |
 | `tests/unit/`, `tests/e2e/` | Rule tests, and browser tests |
 | `tests/harness/` | A tiny game that only the browser tests open, to try the shared table parts. Never part of the site |
-| `docs/` | The design and the plan |
+| `docs/` | How to build a table, the design and the plan |
 
 It is made with Astro, Preact and TypeScript. The fonts are Caprasimo for headings and Atkinson
 Hyperlegible for everything else. Both are open fonts, served from this site.
@@ -75,7 +75,8 @@ Solitaire is the example to follow.
    draws the bar round your board, `End` the end of a game, and `Choice` a setting.
 4. **Bots, if any:** write `src/games/<slug>/bot.ts`, and a `bot.worker.ts` that passes it to `serveBot`
    from `src/table/botLine.ts`. In the table, `useBots` plays the bots' turns and `Seats` shows who is
-   playing.
+   playing. For a game that people can also play on one device, `withPeople` in `src/table/people.ts` keeps
+   who is playing. For steps 3 to 5, read [docs/building-a-table.md](docs/building-a-table.md) first.
 5. **Page:** add `src/pages/<slug>.astro` with the table, `<TableArt />` for its drawings (`<TableArt cards />`
    for a card game), how to play under a heading with the id `rules`, and a few common questions.
    `src/table/guide.css` styles the text.

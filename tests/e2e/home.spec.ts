@@ -31,15 +31,15 @@ test('the first screen shows the heading, the promise and both buttons', async (
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
 });
 
-test('all 12 games are listed and only the ready ones are links', async ({ page }) => {
+test(`all ${GAMES.length} games are listed and only the ready ones are links`, async ({ page }) => {
   await page.goto('/');
-  await expect(tiles(page)).toHaveCount(12);
+  await expect(tiles(page)).toHaveCount(GAMES.length);
   const links = tiles(page).getByRole('link');
   await expect(links).toHaveCount(READY.length);
   for (const [i, game] of READY.entries()) {
     await expect(links.nth(i)).toHaveAttribute('href', `/${game.slug}`);
   }
-  await expect(tiles(page).filter({ hasText: 'Coming soon' })).toHaveCount(12 - READY.length);
+  await expect(tiles(page).filter({ hasText: 'Coming soon' })).toHaveCount(GAMES.length - READY.length);
   await expect(tiles(page).filter({ hasText: 'Crazy Eights' })).toContainText('You + 1 to 3 bots');
 });
 
@@ -50,12 +50,12 @@ test('searching finds a game by another name', async ({ page }) => {
   await expect(tiles(page)).toContainText('Solitaire');
 });
 
-test('the Board filter leaves the 3 board games', async ({ page }) => {
+test('the Board filter leaves the 4 board games', async ({ page }) => {
   await page.goto('/');
   const board = page.getByRole('button', { name: 'Board', exact: true });
   await board.click();
   await expect(board).toHaveAttribute('aria-pressed', 'true');
-  await expect(tiles(page)).toHaveCount(3);
+  await expect(tiles(page)).toHaveCount(4);
 });
 
 test('a search with no match says so and can be reset', async ({ page }) => {
@@ -66,7 +66,7 @@ test('a search with no match says so and can be reset', async ({ page }) => {
   await expect(tiles(page)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Show all games' }).click();
-  await expect(tiles(page)).toHaveCount(12);
+  await expect(tiles(page)).toHaveCount(GAMES.length);
   await expect(search(page)).toHaveValue('');
   await expect(search(page)).toBeFocused();
   await expect(page.getByText('No treasure under that name.')).toHaveCount(0);
@@ -78,15 +78,15 @@ test('screen readers hear the count, the message when nothing matches, and the r
   const status = page.getByRole('status');
   await expect(status).toHaveText('');
   await search(page).fill('klondike');
-  await expect(status).toHaveText('1 of 12 games shown');
+  await expect(status).toHaveText(`1 of ${GAMES.length} games shown`);
   await search(page).fill('zzz');
   await expect(status).toHaveText('No treasure under that name.');
   await page.getByRole('button', { name: 'Show all games' }).click();
-  await expect(status).toHaveText('All 12 games shown');
+  await expect(status).toHaveText(`All ${GAMES.length} games shown`);
   await page.getByRole('button', { name: 'Board', exact: true }).click();
-  await expect(status).toHaveText('3 of 12 games shown');
+  await expect(status).toHaveText(`4 of ${GAMES.length} games shown`);
   await page.getByRole('button', { name: 'All', exact: true }).click();
-  await expect(status).toHaveText('All 12 games shown');
+  await expect(status).toHaveText(`All ${GAMES.length} games shown`);
 });
 
 test('Continue playing is hidden without a save', async ({ page }) => {
@@ -131,7 +131,7 @@ test('the Continue playing drawing stays whole when its tile is filtered out', a
   await page.evaluate(() => document.fonts.ready);
   const before = await drawing.screenshot({ animations: 'disabled' });
   await board.click();
-  await expect(tiles(page)).toHaveCount(3);
+  await expect(tiles(page)).toHaveCount(4);
   const after = await drawing.screenshot({ animations: 'disabled' });
   expect(after.equals(before)).toBe(true);
 });
@@ -223,14 +223,14 @@ test('an unknown address gives a way back to the games', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
   await page.locator('main').getByRole('link', { name: 'Back to the games' }).click();
-  await expect(tiles(page)).toHaveCount(12);
+  await expect(tiles(page)).toHaveCount(GAMES.length);
 });
 
 test.describe('with JavaScript off', () => {
   test.use({ javaScriptEnabled: false });
   test('the games are still there and nothing dead is shown', async ({ page }) => {
     await page.goto('/');
-    await expect(tiles(page)).toHaveCount(12);
+    await expect(tiles(page)).toHaveCount(GAMES.length);
     await expect(page.getByRole('link', { name: 'Play Solitaire' })).toBeVisible();
     await expect(page.getByRole('searchbox')).toHaveCount(0);
   });

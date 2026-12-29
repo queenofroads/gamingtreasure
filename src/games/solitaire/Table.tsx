@@ -53,6 +53,8 @@ function destinations(state: SolitaireState, { from, count }: Selection): Pile[]
 }
 
 function describe(before: SolitaireState, move: Move, after: SolitaireState): string {
+  // "You won." says enough.
+  if (solitaire.result(after) === 'won') return '';
   if (move.type === 'recycle') return 'Stock turned over.';
   if (move.type === 'draw') {
     const drawn = after.waste.length - before.waste.length;

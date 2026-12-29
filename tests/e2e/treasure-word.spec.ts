@@ -81,11 +81,13 @@ test('finding the word shows it, counts it and stays after a reload without coun
   await open(page, ['planet']);
   await guess(page, ANSWER);
   await expect(page.getByRole('heading', { name: 'Treasure found!' })).toBeFocused();
+  await expect(status(page)).toHaveText(/^Dig 2, choice: C right place, .* You won\.$/);
   await expect(page.locator('.end')).toContainText(`The word was ${ANSWER}, on dig 2 of 7. The next one comes in 1`);
   await expect(page.locator('.end')).toContainText('1 win from 1 game on this device.');
   await expect(page.getByRole('button', { name: 'Play again' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Treasure found!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Treasure found!' })).not.toBeFocused();
   expect(await stored(page, STATS)).toEqual({ played: 1, won: 1 });
   expect(faults).toEqual([]);
 });
@@ -190,6 +192,21 @@ test.describe('midnight', () => {
     await page.clock.runFor(5000);
     expect(await cards(page, 2)).toBe('GOL');
     expect(await cards(page, 1)).toBe('PLANET');
+  });
+
+  test('a page out of sight waits for the visitor before it moves on', async ({ page }) => {
+    await open(page, ['planet'], DAY, '14T23:59:50');
+    const show = (state: string) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, state);
+    await show('hidden');
+    await page.clock.runFor(12_000);
+    expect((await stored(page, SAVE)).data.guesses).toEqual(['planet']);
+    await show('visible');
+    await expect(date(page)).toHaveText('Friday 15 January');
+    expect(await stored(page, SAVE)).toBeNull();
   });
 
   test('an untouched page moves to the new day and keeps the half-typed word', async ({ page }) => {

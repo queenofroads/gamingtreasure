@@ -74,8 +74,10 @@ export default function Table() {
     started: (s) => s.guesses.length > 0,
     keepFinished: true,
     outOfDate: (s) => s.day !== today(),
-    describe: (_, { word }, after) =>
-      `Dig ${after.guesses.length}, ${word}: ${saidMarks(word, marks(after).at(-1)!)}. ${MAX_GUESSES - after.guesses.length} left.`,
+    describe: (_, { word }, after) => {
+      const dug = `Dig ${after.guesses.length}, ${word}: ${saidMarks(word, marks(after).at(-1)!)}.`;
+      return engine.result(after) === 'playing' ? `${dug} ${MAX_GUESSES - after.guesses.length} left.` : dug;
+    },
     onChange: ({ kind, before, after }) => {
       // A half-typed word stays through another page's dig on the same day, and it is as good a
       // first guess at a new day's word. It goes when it was built on yesterday's marks.
@@ -107,12 +109,14 @@ export default function Table() {
   latest.current = catchUp;
 
   useEffect(() => {
+    // A page out of sight waits, so that it cannot give up a game another page has moved on.
     const look = (returning: boolean) => {
+      if (document.visibilityState !== 'visible') return;
       latest.current(returning);
       const now = new Date();
       setClock(`${dayNumber(now)} ${now.getHours()}:${now.getMinutes()}`);
     };
-    const back = () => document.visibilityState === 'visible' && look(true);
+    const back = () => look(true);
     const timer = setInterval(() => look(false), 1000);
     document.addEventListener('visibilitychange', back);
     window.addEventListener('pageshow', back);
@@ -186,6 +190,7 @@ export default function Table() {
         <Pit state={state} draft={draft} over={over} refusals={refusals} />
         {over && state ? (
           <End
+            quiet={game.reopened}
             result={result}
             heading={result === 'won' ? 'Treasure found!' : 'It stayed buried.'}
             stats={game.stats}

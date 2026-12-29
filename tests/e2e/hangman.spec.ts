@@ -61,6 +61,7 @@ test('the sixth miss sinks the raft, saves the sailor and shows the word', async
   await page.keyboard.type('zxqwvk');
   await expect(page.getByRole('heading', { name: 'The raft went under.' })).toBeFocused();
   await expect(page.locator('.end')).toContainText('The answer was “sea turtle”.');
+  await expect(status(page)).toHaveText('No K. 0 misses left. You lost.');
   await expect(page.locator('.swimmer')).toHaveCount(1);
   expect((await up(page)).join('')).toBe('SEATURTLE');
   await expect(page.locator('[data-up="missed"]')).toHaveCount(7);
