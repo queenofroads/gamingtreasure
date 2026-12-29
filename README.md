@@ -10,7 +10,9 @@ until launch.
 Unfinished games, wins and settings are kept on the player's own device. Nothing is sent anywhere,
 and the pages load nothing from other websites.
 
-To show a "Buy me a coffee" link, put the address of your page on buymeacoffee.com in `src/lib/site.ts`.
+To show the "Buy me a coffee" button, fill in every part of `COFFEE_SETUP` in `src/lib/site.ts`: your
+name, photo and story, and four Stripe payment links. On Stripe, set each link to send visitors on to the
+address of your site followed by `/thanks`.
 
 ## Run it on your computer
 
