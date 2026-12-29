@@ -554,13 +554,13 @@ test('the page says how to play, when it is a draw and answers the questions', a
   await expect(guide.locator('h2')).toHaveText(['How to play', "When it's a draw", 'Questions']);
   await expect(guide.locator('h3')).toHaveText(['Playing', 'Is it free?', 'Can two of us play?', 'Is my game saved?']);
   await expect(guide.locator('li')).toHaveText([
-    'Gold goes first, unless you let the bot start.',
+    'Gold goes first. If you let the bot start, it plays gold.',
     'A disc falls to the lowest empty space in its column.',
     'Players take turns, one disc each.',
   ]);
   await expect(guide).toContainText('Drop your discs into the columns. The first to line up four wins: across, up and down, or on a slant.');
   await expect(guide).toContainText(
-    'Tap a column to drop a disc in it. On a keyboard, use Tab to reach the board, the arrow keys or the numbers 1 to 7 to choose a column, and Enter or Space to drop.',
+    'Tap a column to drop a disc in it. On a keyboard, use Tab to reach the board, then press 1 to 7 to drop a disc in that column, or choose one with the arrow keys and press Enter or Space.',
   );
   await expect(guide).toContainText('If the board fills and nobody has four in a row, the game is a draw.');
   await expect(guide).toContainText('Choose two people in Settings, then start a new game and pass the device over after each turn.');
