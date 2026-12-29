@@ -10,7 +10,7 @@ import { useGame } from '../../table/useGame';
 import { chooseMove } from './bot';
 import {
   checkers,
-  isCheckersState,
+  endReason, isCheckersState,
   squareName,
   takeBack as takeBackCheckers,
   viewFor,
@@ -50,6 +50,23 @@ function headingOf(s: State): string {
   const [winner] = engine.outcome(s)!.winners;
   if (winner === undefined) return RESULTS.draw;
   return s.people ? `${NAMES[sideOf(s, winner)]} won!` : RESULTS[winner === 0 ? 'won' : 'lost'];
+}
+
+/** Why it ended, for a game that is over. */
+function detailOf(s: State): string {
+  switch (endReason(s)) {
+    case 'captured':
+      return 'Every piece was captured.';
+    case 'blocked': {
+      // The side to move is the one that lost.
+      const who = s.people ? NAMES[s.toMove] : isBot(engine.turn(s), s) ? 'The bot' : 'You';
+      return `${who} had no move left.`;
+    }
+    case 'repetition':
+      return 'The same position came up three times.';
+    default:
+      return 'Eighty turns went by with no capture and no plain piece moved.';
+  }
 }
 
 /** What the person can do in this position, with this much picked. */
@@ -261,19 +278,20 @@ export default function Table() {
           )}
         </div>
 
-        <SquareBoard
-          label="Checkers board"
-          // Two people share the screen, so it never turns for them.
-          flipped={!!state && !state.people && state.dark === 1}
-          pieces={pieces}
-          selected={at}
-          targets={targets}
-          movable={movable}
-          last={state?.moves.at(-1) ?? []}
-          squareName={squareName}
-          onSquare={tap}
-          onDrop={(_, to) => tap(to)}
-        >
+        <div class="stage">
+          <SquareBoard
+            label="Checkers board"
+            // Two people share the screen, so it never turns for them.
+            flipped={!!state && !state.people && state.dark === 1}
+            pieces={pieces}
+            selected={at}
+            targets={targets}
+            movable={movable}
+            last={state?.moves.at(-1) ?? []}
+            squareName={squareName}
+            onSquare={tap}
+            onDrop={(_, to) => tap(to)}
+          />
           {state && result !== 'playing' && (
             <div class="over">
               <End
@@ -284,10 +302,12 @@ export default function Table() {
                   focusBoard.current = true;
                   game.deal();
                 }}
-              />
+              >
+                {detailOf(state)}
+              </End>
             </div>
           )}
-        </SquareBoard>
+        </div>
 
         {/* Kept free, so that nothing moves when there is something to say. */}
         <p class="say" aria-hidden="true">

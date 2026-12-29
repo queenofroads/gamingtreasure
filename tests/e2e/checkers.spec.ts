@@ -611,3 +611,55 @@ test('a game keeps its people and its side when the settings change, and after a
   await expect(at(page, 'd4')).toHaveAccessibleName('d4, dark piece, can move');
   expect((await at(page, 'a1').boundingBox())!.x).toBeLessThan((await at(page, 'h1').boundingBox())!.x);
 });
+
+/** Each is one turn from its end; the turn follows. */
+const YOU_BLOCKED =
+  'a3-b4 d6-c5 b4-d6 e7-c5 c3-b4 c5-a3 d2-c3 d8-e7 c3-b4 b6-a5 e1-d2 a5-c3-e1 c1-d2 a3-c1 a1-b2 c1-a3 d2-c3 e1-d2 g3-h4 d2-f4 h2-g3 f4-h2 f2-g3 h2-f4 g1-f2 h6-g5'; // f2-e3, f4-d2-b4
+const BOT_BLOCKED =
+  'g3-f4 h6-g5 f4-h6 f6-g5 c3-d4 g5-f4 e3-g5 e7-f6 g5-e7 d8-f6 h2-g3 f8-e7 h6-f8 d6-e5 f8-d6-f4 f6-g5 f4-h6 h8-g7 h6-f8 b6-c5 d4-b6-d8 b8-c7 d8-b6 a7-c5 a3-b4 c5-a3'; // f2-e3
+const REPEATING =
+  'e3-d4 b6-a5 d2-e3 f6-g5 c1-d2 d6-c5 d4-b6 a7-c5 c3-b4 a5-c3 b2-d4-b6 c7-a5 e3-d4 g5-h4 d2-c3 e7-f6 e1-d2 b8-a7 d4-e5 f6-d4-b2 a1-c3 a7-b6 a3-b4 f8-e7 f2-e3 h4-f2 h2-g3 e7-f6 e3-f4 h6-g5 g1-e3 d8-c7 f4-h6-f8 f6-e5 f8-g7 h8-f6 e3-d4 b6-c5 d4-b6-d8 e5-d4 c3-e5-g7 a5-c3-e1 d8-c7 e1-d2 c7-d8 d2-e1 d8-e7 e1-d2 e7-d8'; // d2-e1
+const QUIET =
+  'c3-d4 f6-e5 d4-f6 g7-e5 b2-c3 h6-g5 e3-f4 g5-e3 d2-f4 b6-a5 f4-g5 e5-d4 c3-e5 d6-f4 g3-e5 a5-b4 a3-c5 e7-f6 g5-e7 d8-f6-d4 h2-g3 d4-c3 a1-b2 c3-a1 e1-d2 c7-b6 f2-e3 b6-d4-f2 g1-e3 b8-c7 g3-f4 f8-g7 f4-g5 g7-f6 g5-e7 a1-b2 c1-a3 c7-d6 e3-f4 a7-b6 f4-g5 b6-c5 d2-e3 d6-e5 g5-h6 h8-g7 h6-f8 c5-b4 a3-c5 e5-d4 f8-g7 d4-f2 e7-d8 f2-g1 c5-b6 g1-h2 g7-h8 h2-g3 b6-a7 g3-f4 a7-b8 f4-g5 h8-g7 g5-h6 g7-f8 h6-g5 b8-a7 g5-f6 d8-c7 f6-e5 a7-b6 e5-f4 c7-d6 f4-g3 b6-a7 g3-h4 a7-b6 h4-g5 d6-c5 g5-h4 f8-e7 h4-g3 e7-f8 g3-h2 b6-c7 h2-g1 c7-b8 g1-h2 b8-c7 h2-g1 c5-b4 g1-f2 c7-b6 f2-e1 b4-a5 e1-d2 f8-g7 d2-c1 g7-f8 c1-b2 b6-a7 b2-a3 a5-b6 a3-b2 b6-c5 b2-c1 c5-b6 c1-d2 f8-g7 d2-e1 g7-f6 e1-f2 b6-c7 f2-g3 f6-g7 g3-f2 g7-f8 f2-g1 c7-d8 g1-f2 a7-b6 f2-g3 b6-a7 g3-f4 a7-b8 f4-e3 f8-e7 e3-f2 e7-f6 f2-e1 d8-c7 e1-d2 c7-b6 d2-c1 f6-e5 c1-b2 e5-d6 b2-a3 b6-a7 a3-b4'; // a7-b6
+const BOT_TAKES_ALL =
+  'c3-b4 d6-c5 b4-d6 e7-c5 d2-c3 c7-d6 c3-b4 f8-e7 g3-f4 b6-a5 e1-d2 a5-c3-e1 c1-d2 e1-g3-e5 g1-f2 f6-g5 a3-b4 c5-a3-c1 h2-g3 g7-f6 a1-b2 c1-a3 g3-f4 e5-g3-e1-c3'; // e3-d4, c3-e5
+
+for (const [ending, turnsBefore, last, people, title, detail] of [
+  ['your taking every piece', NEARLY_WON, 'b6-d8-f6', false, 'You won!', 'Every piece was captured.'],
+  ["the bot's taking every piece", BOT_TAKES_ALL, 'e3-d4', false, 'The bot won.', 'Every piece was captured.'],
+  ['Coral taking every piece, with two people', `${BOT_TAKES_ALL} e3-d4`, 'c3-e5', true, 'Coral won!', 'Every piece was captured.'],
+  ['your having no move once the bot has moved', NEARLY_LOST, 'c1-d2', false, 'The bot won.', 'You had no move left.'],
+  ['a bot with no move', BOT_BLOCKED, 'f2-e3', false, 'You won!', 'The bot had no move left.'],
+  ['your having no move', YOU_BLOCKED, 'f2-e3', false, 'The bot won.', 'You had no move left.'],
+  ['a repeated position', REPEATING, 'd2-e1', false, "It's a draw.", 'The same position came up three times.'],
+  ['eighty quiet turns', QUIET, 'a7-b6', false, "It's a draw.", 'Eighty turns went by with no capture and no plain piece moved.'],
+  ['Dark having no move, with two people', `${YOU_BLOCKED} f2-e3`, 'f4-d2-b4', true, 'Coral won!', 'Dark had no move left.'],
+  ['Coral having no move, with two people', BOT_BLOCKED, 'f2-e3', true, 'Dark won!', 'Coral had no move left.'],
+] as const) {
+  test(`${ending} is told in words`, async ({ page }) => {
+    await open(page, { ...played(turnsBefore), people });
+    for (const square of last.split('-')) {
+      // A jump that can only go one way is played whole by its last square.
+      if (await heading(page, title).count()) break;
+      await at(page, square).click();
+    }
+    await expect(heading(page, title)).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.end p')).toContainText(detail);
+    if (people) await expect(said(page)).toContainText(title);
+  });
+}
+
+test('the end leaves the last position in view', async ({ page, isMobile }) => {
+  await open(page, played(NEARLY_WON));
+  await at(page, 'b6').click();
+  await at(page, 'f6').click();
+  await heading(page, 'You won!').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const board = (await grid(page).boundingBox())!;
+  const end = (await page.locator('.end').boundingBox())!;
+  const size = page.viewportSize()!;
+  if (isMobile) expect(end.y).toBeGreaterThanOrEqual(board.y + board.height);
+  else expect(end.x).toBeGreaterThanOrEqual(board.x + board.width);
+  expect(end.x + end.width).toBeLessThanOrEqual(size.width);
+  await expect(button(page, 'Play again')).toBeInViewport({ ratio: 1 });
+});

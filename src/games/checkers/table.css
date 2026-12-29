@@ -40,37 +40,81 @@
   text-align: center;
 }
 
-/* The end lies over the last position. */
+/* The end stands below the board, in place of the line there, so the last position stays in view. */
+.checkers .stage {
+  position: relative;
+  width: var(--board-width);
+  margin-inline: auto;
+}
+.checkers .board:has(.over) .say {
+  display: none;
+}
 .checkers .over {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  align-content: center;
-  border-radius: inherit;
-  background: rgb(9 43 50 / 0.86);
+  padding-top: 0.75rem;
 }
 .checkers .end {
-  flex-direction: column;
-  gap: 0;
-  padding: 0 0.75rem;
-  text-align: center;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.75rem;
+  text-align: left;
+}
+.checkers .end > div {
+  display: contents;
 }
 .checkers .chest {
-  width: min(17rem, 4.4 * var(--square));
+  grid-row: 1 / 3;
+  width: 5.5rem;
+}
+.checkers .end h2 {
+  align-self: end;
+  font-size: 1.6rem;
 }
 .checkers .end p {
-  margin: 0.4rem auto 0.9rem;
+  align-self: start;
+  margin: 0.2rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
 }
 .checkers .end-actions {
+  grid-column: 1 / -1;
   justify-content: center;
+  margin-top: 0.75rem;
+}
+
+/* Wide enough for it to stand beside the board. */
+@container (min-width: 70rem) {
+  .checkers .over {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 1.25rem);
+    width: min(17rem, (100cqw - var(--board-width)) / 2 - 2rem);
+    padding: 0;
+    transform: translateY(-50%);
+  }
+  .checkers .end {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: center;
+  }
+  .checkers .end > div {
+    display: block;
+  }
+  .checkers .chest {
+    width: min(13rem, 100%);
+  }
+  .checkers .end h2 {
+    font-size: 2.25rem;
+  }
+  .checkers .end p {
+    margin: 0.6rem auto 1rem;
+    font-size: 1rem;
+  }
 }
 
 @media (max-width: 40rem) {
   .checkers {
     --above: 7.2rem;
-  }
-  .checkers .chest {
-    width: calc(3.6 * var(--square));
   }
 }
