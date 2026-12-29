@@ -648,13 +648,14 @@ test('the pass and a whole trick by keyboard alone', async ({ page }) => {
 });
 
 /**
- * Every text and attribute on the page, but for the drawings every page carries and the shapes of
- * the icons, whose paths read like card ids.
+ * Every text and attribute on the page, but for the drawings every page carries, the shapes of the
+ * icons, whose paths read like card ids, and the rules under the table, which are the same for every
+ * deal and speak of the queen of spades.
  */
 const pageText = (page: Page) =>
   page.evaluate(() =>
     [document.body, ...document.body.querySelectorAll('*')]
-      .filter((el) => !el.closest('defs, script, template'))
+      .filter((el) => !el.closest('defs, script, template, .guide'))
       .flatMap((el) => [
         ...[...el.attributes].filter((a) => a.name !== 'd' && el.tagName !== 'ASTRO-ISLAND').map((a) => a.value),
         ...[...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent!),
@@ -820,6 +821,76 @@ test.describe('settings', () => {
     await expect(dialog(page).getByRole('group').last()).toHaveAccessibleName('Card back');
     await dialog(page).getByRole('radio', { name: /^Classic/ }).check();
     await expect(page.locator('#card-back-shown')).toHaveAttribute('href', '#card-back-plain');
+  });
+});
+
+test.describe('the page under the table', () => {
+  /** The words as read, with the line breaks of the source gone. */
+  const words = (page: Page, selector: string) => page.locator(selector).allInnerTexts().then((all) => all.map((t) => t.replace(/\s+/g, ' ').trim()));
+
+  test('has its title and description', async ({ page }) => {
+    await page.goto('/hearts');
+    await expect(page).toHaveTitle('Hearts: play free against three bots | Gaming Treasure');
+    await expect(page.locator('meta[name=description]')).toHaveAttribute(
+      'content',
+      'Play Hearts free in your browser against three bots, with three levels. Pass three cards, dodge the queen of spades, or shoot the moon. No ads and no sign-up.',
+    );
+  });
+
+  test('says how to play', async ({ page }) => {
+    await page.goto('/hearts');
+    await expect(page.getByRole('heading', { level: 2, name: 'How to play' })).toHaveAttribute('id', 'rules');
+    await expect(page.getByRole('heading', { level: 3, name: 'Playing cards' })).toBeVisible();
+    expect(await words(page, '.how > p, .how li')).toEqual([
+      'Take as few points as you can. When someone reaches 100, the player with the fewest points wins.',
+      'Each hand starts with 13 cards each. Pick three to pass on: to the left, then to the right, then across. Every fourth hand, nobody passes.',
+      "The two of clubs starts. Follow the suit that was led if you can. If you can't, play any card.",
+      'The highest card of the suit that was led takes the trick and leads the next one.',
+      "You can't lead a heart until one has been played, unless you have nothing else.",
+      "On the first trick you can't play a card that costs points, unless you have nothing else.",
+      'Tap a raised card to play it. To pass, tap three cards and then the button. A finished trick is cleared away by itself, or at once if you tap it. On a keyboard, use Tab to reach your cards, the arrow keys to move along them, and Enter or Space to play.',
+    ]);
+  });
+
+  test('shows what costs points, with a drawing for each', async ({ page }) => {
+    await page.goto('/hearts');
+    const section = page.getByRole('region', { name: 'What costs points' });
+    expect(await words(page, '.draws p')).toEqual([
+      'Every heart costs 1 point.',
+      'The queen of spades costs 13.',
+      'Shooting the moon: take every heart and the queen of spades in one hand, and you get nothing while everyone else gets 26.',
+    ]);
+    await expect(section.locator('strong')).toHaveText(['heart', 'queen of spades', 'Shooting the moon:']);
+    const drawings = section.locator('svg[aria-hidden="true"]');
+    await expect(drawings).toHaveCount(3);
+    for (const one of await drawings.all()) {
+      const box = (await one.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThan(40);
+    }
+  });
+
+  test('answers four questions', async ({ page }) => {
+    await page.goto('/hearts');
+    await expect(page.locator('.questions h3')).toHaveText([
+      'Is it free?',
+      'Is my game saved?',
+      'What if two players tie?',
+      'Do the bots see my cards?',
+    ]);
+    expect(await words(page, '.questions p')).toEqual([
+      'Yes. There are no ads, nothing to download and no account to make.',
+      "Yes, after every move, in this browser on this device. Come back later and it will be waiting. It will not follow you to another device, and clearing your browser's data or using a private window means it won't be kept.",
+      'If the lowest score is shared when someone reaches 100, you play another hand until one player is ahead.',
+      'No. They know only what a player in their seat would know.',
+    ]);
+  });
+
+  test('reads well and does not scroll sideways', async ({ page }) => {
+    await open(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const { violations, passes } = await new AxeBuilder({ page }).analyze();
+    expect(passes.length).toBeGreaterThan(0);
+    expect(violations.map((v) => v.id)).toEqual([]);
   });
 });
 
