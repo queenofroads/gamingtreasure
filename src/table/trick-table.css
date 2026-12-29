@@ -220,7 +220,7 @@
   transform: translateY(calc(var(--lift) * -1));
 }
 /* A coin low on the left, where the next card never covers it. */
-.trick-board .hand .place[data-marked]::after {
+.trick-board .hand .place[data-marked] .card::before {
   content: '';
   position: absolute;
   bottom: 7%;
