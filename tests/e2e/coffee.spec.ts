@@ -325,10 +325,21 @@ test.describe('the Thanks page', () => {
       await page.waitForLoadState('networkidle');
       await expect(page.getByRole('heading', { level: 1, name: 'Thank you!' })).toBeVisible();
       await expect(words(page)).toHaveText(SHORT, { useInnerText: true });
+      await expect(picture(page)).toBeHidden();
       await expect(main(page).getByRole('link', { name: 'Pick a game' })).toHaveAttribute('href', '/#games');
       expect(errors).toEqual([]);
     });
   }
+
+  const picture = (page: Page) => main(page).locator('.gift');
+
+  test('shows the card back once it is stored, with the button still on the screen', async ({ page }) => {
+    await page.goto('/thanks');
+    await expect(picture(page)).toBeVisible();
+    await expect(picture(page)).toHaveAttribute('aria-hidden', 'true');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(main(page).getByRole('link', { name: 'Pick a game' })).toBeInViewport({ ratio: 1 });
+  });
 
   test('has no serious accessibility problems and nothing from another website', async ({ page }) => {
     const requested: string[] = [];
@@ -345,11 +356,78 @@ test.describe('the Thanks page', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'Thank you!' })).toBeVisible();
       await expect(main(page).getByRole('link', { name: 'Pick a game' })).toBeVisible();
       await expect(words(page)).toHaveText(SHORT, { useInnerText: true });
+      await expect(picture(page)).toBeHidden();
     });
 
     test('a page with a coffee setup shows no button that could not work', async ({ page }) => {
       await page.goto(`${WITH_COFFEE}/`);
       await expect(page.getByRole('button', { name: NAME })).toHaveCount(0);
     });
+  });
+});
+
+test.describe('the Golden Chest card back', () => {
+  const shown = (page: Page) => page.locator('#card-back-shown');
+  const stock = (page: Page) => page.getByRole('button', { name: /^Stock/ });
+  const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings' });
+  const choice = (page: Page) => settings(page).getByRole('group', { name: 'Card back' });
+  const openSettings = (page: Page) => page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const unlock = async (page: Page) => {
+    await page.goto('/thanks');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('gt:setting:golden-chest'))).toBe('true');
+  };
+  /** The stock and one face-down card, as they look. */
+  const backs = async (page: Page) => {
+    await settled(page);
+    return [await stock(page).screenshot(), await page.locator('[data-card][data-up="false"]').last().screenshot()];
+  };
+
+  test('is not shown or spoken of until the gift is unlocked', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('gt:setting:card-back', '"golden"'));
+    await loaded(page, '/solitaire?seed=10');
+    await expect(shown(page)).toHaveAttribute('href', '#card-back-plain');
+    await openSettings(page);
+    await expect(settings(page)).toBeVisible();
+    await expect(choice(page)).toHaveCount(0);
+    expect(await settings(page).innerText()).not.toMatch(/card back|golden|gift/i);
+  });
+
+  test('is on the cards after a visit to the Thanks page, and can be put away', async ({ page }) => {
+    await loaded(page, '/solitaire?seed=10');
+    const before = await backs(page);
+    await unlock(page);
+    await loaded(page, '/solitaire?seed=10');
+    await expect(shown(page)).toHaveAttribute('href', '#card-back-golden');
+    for (const place of ['.stock use', '[data-up="false"] use']) {
+      await expect(page.locator(place).first()).toHaveAttribute('href', '#card-back');
+    }
+    const golden = await backs(page);
+    golden.forEach((look, i) => expect(look.equals(before[i]!)).toBe(false));
+
+    await stock(page).click();
+    await settled(page);
+    const state = () =>
+      page.evaluate(() => ({
+        save: localStorage.getItem('gt:game:solitaire'),
+        board: document.querySelector('.solitaire .board')!.innerHTML,
+      }));
+    const game = await state();
+    expect(game.save).not.toBeNull();
+
+    await openSettings(page);
+    await expect(choice(page).getByRole('radio', { name: /^Golden Chest Your thank-you gift/ })).toBeChecked();
+    // It comes last.
+    await expect(settings(page).getByRole('group').last()).toHaveAccessibleName('Card back');
+    await choice(page).getByRole('radio', { name: /^Classic The blue pattern/ }).check();
+    await expect(shown(page)).toHaveAttribute('href', '#card-back-plain');
+    expect(await state()).toEqual(game);
+    await settings(page).getByRole('button', { name: 'Done' }).click();
+
+    await page.reload();
+    await page.locator('[data-card="C6"]').waitFor();
+    await expect(shown(page)).toHaveAttribute('href', '#card-back-plain');
+    expect((await state()).save).toBe(game.save);
+    await openSettings(page);
+    await expect(choice(page).getByRole('radio', { name: /^Classic/ })).toBeChecked();
   });
 });
