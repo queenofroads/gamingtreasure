@@ -700,3 +700,16 @@ for (const [width, height] of [[1024, 768], [1112, 700]] as const) {
     await expect(page.locator('.end h2')).toBeInViewport({ ratio: 1 });
   });
 }
+
+test('on a phone held sideways the squares stay big enough to tap, and the end stands beside them', async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, played(NEARLY_WON));
+  expect((await at(page, 'a1').boundingBox())!.width).toBeGreaterThanOrEqual(42);
+  await tap(page, 'b6', isMobile);
+  await tap(page, 'f6', isMobile);
+  await heading(page, 'You won!').waitFor();
+  const board = (await grid(page).boundingBox())!;
+  const end = (await page.locator('.end').boundingBox())!;
+  expect(end.x).toBeGreaterThanOrEqual(board.x + board.width);
+  expect(end.x + end.width).toBeLessThanOrEqual(844);
+});

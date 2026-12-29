@@ -3,7 +3,8 @@
   --above: 8.4rem;
   --players: 5.3rem;
   --say: 2rem;
-  --room: calc(100svh - var(--above) - var(--players) - var(--say) - 1.5rem);
+  /* Never so low that a square is too small to tap: the page scrolls instead. */
+  --room: max(22.25rem, 100svh - var(--above) - var(--players) - var(--say) - 1.5rem);
   /* The bar's words line up with the board. */
   --board-width: calc(8 * var(--square) + 2 * var(--rim));
 }
@@ -87,7 +88,7 @@
  * where the board is bound by the height and would push the end out of sight.
  */
 @media (orientation: landscape) {
-  @container (min-width: 56rem) {
+  @container (min-width: 50rem) {
     .checkers .over {
       position: absolute;
       top: 50%;
