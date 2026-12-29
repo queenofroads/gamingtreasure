@@ -244,6 +244,8 @@ test.describe('midnight', () => {
     await page.getByRole('button', { name: "Dig for today's word" }).click();
     await expect(date(page)).toHaveText('Friday 15 January');
     await guess(page, 'planet');
+    // The dig waits for the word list, which may still be on its way.
+    await expect(row(page, 1)).toHaveAttribute('data-row', 'dug');
     expect((await stored(page, SAVE)).data).toEqual({ day: DAY + 1, guesses: ['planet'] });
   });
 });
