@@ -28,8 +28,9 @@ describe('GAMES', () => {
     expect(new Set(GAMES.map((g) => g.slug)).size).toBe(13);
   });
 
-  it('marks only Solitaire as ready', () => {
-    expect(GAMES.filter((g) => g.ready).map((g) => g.slug)).toEqual(['solitaire']);
+  it('marks a game as ready exactly when it has a page', () => {
+    const pages = Object.keys(import.meta.glob('../../src/pages/*.astro')).map((path) => path.split('/').at(-1)!.slice(0, -6));
+    expect(GAMES.filter((g) => g.ready).map((g) => g.slug)).toEqual(GAMES.map((g) => g.slug).filter((s) => pages.includes(s)));
   });
 
   it('gives every game a blurb', () => {

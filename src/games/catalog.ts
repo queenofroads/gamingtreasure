@@ -44,7 +44,7 @@ export const GAMES: GameInfo[] = [
     players: 'You + 1 to 3 bots',
     aliases: ['crazy 8s'],
     blurb: 'Empty your hand first. Eights are wild.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'checkers',
