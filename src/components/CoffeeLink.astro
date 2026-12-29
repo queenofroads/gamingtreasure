@@ -6,37 +6,38 @@ interface Props {
   place: 'header' | 'footer';
 }
 const { place } = Astro.props;
-const hint = `coffee-new-tab-${place}`;
 ---
 
 {
   COFFEE && (
-    <>
-      {/* A new tab, so a game in progress stays where it is. */}
-      <a class={place} href={COFFEE.links.other} target="_blank" rel="noopener" aria-describedby={hint}>
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" set:html={COFFEE_CUP} />
-        {place === 'header' ? (
-          <>
-            <span class="long">Buy me a coffee</span>
-            <span class="short" aria-hidden="true">Coffee</span>
-          </>
-        ) : (
-          <span>Buy me a coffee</span>
-        )}
-      </a>
-      <span id={hint} hidden>Opens in a new tab</span>
-    </>
+    // It opens CoffeePopup.astro.
+    <button type="button" class={place} data-coffee-open aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" set:html={COFFEE_CUP} />
+      {place === 'header' ? (
+        <>
+          <span class="long">Buy me a coffee</span>
+          <span class="short" aria-hidden="true">Coffee</span>
+        </>
+      ) : (
+        <span>Buy me a coffee</span>
+      )}
+    </button>
   )
 }
 
 <style>
-  a {
+  button {
     display: inline-flex;
     flex: none;
     align-items: center;
     gap: 0.5rem;
     min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
     white-space: nowrap;
+    cursor: pointer;
   }
   .header {
     padding: 0 1rem 0 0.8rem;
@@ -47,7 +48,6 @@ const hint = `coffee-new-tab-${place}`;
     color: var(--sand);
     font-weight: 700;
     line-height: 1;
-    text-decoration: none;
   }
   .header:hover {
     border-color: var(--gold);
@@ -58,6 +58,7 @@ const hint = `coffee-new-tab-${place}`;
   }
   .footer {
     color: var(--gold);
+    text-decoration: underline;
   }
   .short {
     display: none;
