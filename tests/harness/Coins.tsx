@@ -99,7 +99,7 @@ function Table() {
   }
 
   return (
-    <Frame title="Coins" class="coins" game={game} settings={setting('settings', '') && <Settings />}>
+    <Frame title={setting('title', 'Coins')} class="coins" game={game} settings={setting('settings', '') && <Settings />}>
       <div class="board">
         {state && (
           <>

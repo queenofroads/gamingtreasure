@@ -131,6 +131,9 @@ const thinking = useBots({
 
 Treasure Word uses `keepFinished: true`, `newGame={false}` on Frame, no `onAgain`, and Share in `action`.
 
+- A `?seed=` in the address is ignored: the save always comes first, and a new game gets a random seed.
+- A finished word is saved marked `finished`, so the homepage does not offer to continue it.
+
 - `outOfDate: (s) => s.day !== today()`, and nothing more. A finished word of yesterday is out of date
   as well.
 - `outOfDate` is asked only when a save is read. For a page left open past midnight, listen for
@@ -161,5 +164,7 @@ For words of your own, call `game.say()` after `play` returns. In `onChange` it 
   start, or leaves a question unanswered for 30 seconds, the page chooses from then on.
 - **Moving pieces:** give each a lasting `data-card`, and call `flight.note` or `flight.fly` in a layout effect as
   Solitaire does. `drag.ts` works on any elements.
+- **Title:** the bar keeps it on one line. Up to 640px it is for screen readers only, and up to 896px the
+  tools' labels stand under their icons to make room. "Chinese Checkers" fits with all five tools.
 - **Sizes:** `.table` has `container-type: inline-size`. Set `--card-width`, `--room` and `--board-width` on your class.
 - **Bots in tests:** seeds come from `crypto.getRandomValues`; replace that to get the same moves each time.
