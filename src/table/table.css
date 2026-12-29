@@ -20,6 +20,8 @@
   gap: 0.25rem;
   width: max(var(--board-width, 0px) + 1.6rem, 47rem);
   max-width: 100%;
+  /* A long title widens the bar rather than wrapping. */
+  min-width: min-content;
   height: 3.4rem;
   margin-inline: auto;
 }
@@ -27,6 +29,7 @@
   margin: 0 auto 0 1rem;
   font-size: 1.75rem;
   letter-spacing: 0;
+  white-space: nowrap;
 }
 .tool {
   display: inline-flex;
@@ -330,6 +333,24 @@ p + .choice {
   font-style: normal;
 }
 
+/* Too narrow for the title beside tools with their labels alongside: the labels go underneath. */
+@media (max-width: 56rem) {
+  .tool {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 48px;
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
+  }
+  .tool .wide {
+    display: none;
+  }
+  .tool .narrow-cap {
+    text-transform: capitalize;
+  }
+}
+
 @media (max-width: 40rem) {
   .table {
     --edge: 7px;
@@ -347,18 +368,7 @@ p + .choice {
   }
   .tool {
     flex: 1 1 0;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.25rem;
-    min-height: 48px;
     padding: 0;
-    font-size: 0.875rem;
-  }
-  .tool .wide {
-    display: none;
-  }
-  .tool .narrow-cap {
-    text-transform: capitalize;
   }
   .end {
     flex-direction: column;

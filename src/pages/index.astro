@@ -29,7 +29,7 @@ const readySlugs = GAMES.filter((game) => game.ready).map((game) => game.slug);
 
   <!-- Holds the place of Continue playing until the script fills it, so nothing jumps. -->
   <script is:inline define:vars={{ readySlugs }}>
-    // Must agree with savedSlugs() in src/lib/storage.ts, which skips damaged saves.
+    // Must agree with savedSlugs() in src/lib/storage.ts, which skips damaged and finished saves.
     const isSaved = (slug) => {
       try {
         const save = JSON.parse(localStorage.getItem(`gt:game:${slug}`));
@@ -38,7 +38,8 @@ const readySlugs = GAMES.filter((game) => game.ready).map((game) => game.slug);
           save !== null &&
           typeof save.version === 'number' &&
           typeof save.savedAt === 'number' &&
-          'data' in save
+          'data' in save &&
+          save.finished !== true
         );
       } catch {
         return false;

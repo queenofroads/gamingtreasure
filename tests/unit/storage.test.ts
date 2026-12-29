@@ -131,6 +131,23 @@ describe('savedSlugs', () => {
     expect(savedSlugs()).toEqual(['b', 'c', 'a']);
   });
 
+  it('leaves out a finished game that is kept, which still loads', () => {
+    saveGame('solitaire', 1, { score: 7 }, true);
+    expect(savedSlugs()).toEqual([]);
+    expect(JSON.parse(store.getItem('gt:game:solitaire')!).finished).toBe(true);
+    expect(loadGame('solitaire', 1, isData)).toEqual({ status: 'ok', data: { score: 7 } });
+  });
+
+  it('marks only a finished save, and lists one without the mark', () => {
+    saveGame('a', 1, {}, false);
+    saveGame('b', 1, {});
+    store.setItem('gt:game:old', JSON.stringify({ version: 1, savedAt: 1, data: {} }));
+    for (const slug of ['a', 'b']) {
+      expect(Object.keys(JSON.parse(store.getItem(`gt:game:${slug}`)!))).toEqual(['version', 'savedAt', 'data']);
+    }
+    expect(savedSlugs().sort()).toEqual(['a', 'b', 'old']);
+  });
+
   it('skips damaged entries and other keys without deleting them', () => {
     const others: [string, string][] = [
       ['gt:game:bad-json', '{oops'],

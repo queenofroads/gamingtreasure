@@ -51,7 +51,10 @@ export interface GameConfig<S, M> {
   takeBack?: (s: S) => S | null;
   /** False when the result is nobody's to count, as with two people on one device. */
   counts?: (s: S) => boolean;
-  /** The finished game stays saved and is shown again, as the daily word needs. */
+  /**
+   * The finished game stays saved and is shown again, as the daily word needs. A `?seed=` in the
+   * address is ignored, so the day's game cannot be played and counted twice.
+   */
   keepFinished?: boolean;
   /**
    * True for a save whose time has passed, such as an earlier day's word. It is dropped as if
@@ -233,7 +236,7 @@ export function useGame<S, M>(config: GameConfig<S, M>): Game<S, M> {
   }
 
   useLayoutEffect(() => {
-    const seed = seedInAddress();
+    const seed = config.keepFinished ? null : seedInAddress();
     const saved = seed === null ? load() : null;
     if (saved?.state) show('load', { state: saved.state, stats: oldStats(saved.state) });
     else show('deal', { state: create(seed ?? anySeed()), notice: saved?.notice ?? null });
@@ -253,7 +256,7 @@ export function useGame<S, M>(config: GameConfig<S, M>): Game<S, M> {
     const counted = over && isCounted(next);
     const result = engine.result(next);
     if (over && !keepFinished) clearGame(slug, engine.version);
-    else if (started(next)) saveGame(slug, engine.version, next);
+    else if (started(next)) saveGame(slug, engine.version, next, over);
     show('move', {
       state: next,
       past: over ? [] : [...past, state],
@@ -275,7 +278,7 @@ export function useGame<S, M>(config: GameConfig<S, M>): Game<S, M> {
     if (!to) return;
     const { slug, engine, started } = latest.current;
     // An untouched deal is not a game to come back to.
-    if (started(to.state)) saveGame(slug, engine.version, to.state);
+    if (started(to.state)) saveGame(slug, engine.version, to.state, isOver(to.state));
     else clearGame(slug, engine.version);
     show('undo', { ...to, notice: live.current!.notice });
     say('Move undone.');
