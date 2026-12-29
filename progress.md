@@ -160,3 +160,4 @@ RESUMED at the owner's request, 29 Dec (new session, agents allowed again, one b
 Chess and Checkers, minor, open: (1) sideways phones: the end panel can be partly below the screen unless the board is scrolled to the middle (e2e test scrolls first, so hides it); (2) the check mark covers the top of the king's cross; (3) against the bot a screen reader is not told your colour directly; (4) "took the rook with the pawn and became a knight" reads oddly.
 Next: join to games-base/main on the owner's yes, then Four in a Row.
 MAIN pushed at the owner's request: 9f9e3fa (ten games). Full e2e on it: 1054 passed, 14 skipped, 0 failed. games-base and games-join still at 62d8e39: start new work from main. Preview not republished.
+Sideways-phone end panel fixed (d02203b, src/table/End.tsx), full e2e 1054 passed, 14 skipped, 0 failed. On main; preview updated to 1798555091-6940. Next: Four in a Row.
