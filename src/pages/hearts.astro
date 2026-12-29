@@ -1,0 +1,21 @@
+---
+import Table from '../games/hearts/Table';
+import Base from '../layouts/Base.astro';
+import TableArt from '../table/TableArt.astro';
+import '../table/guide.css';
+---
+
+<Base
+  title="Hearts: play free against bots | Gaming Treasure"
+  description="Play Hearts free in your browser against three bots. Dodge the hearts and the queen of spades, or take them all and shoot the moon. No ads and no sign-up."
+>
+  <TableArt cards />
+  <noscript><p class="no-script">Hearts needs JavaScript. Turn it on in your browser to play.</p></noscript>
+  <Table client:load />
+
+  <div class="guide">
+    <section class="how" aria-labelledby="rules">
+      <h2 id="rules">How to play</h2>
+    </section>
+  </div>
+</Base>

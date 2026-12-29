@@ -1,0 +1,74 @@
+/* The score sheet, in place of the trick and the hand. Many hands scroll inside it. */
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  min-height: 0;
+  width: min(34rem, 100%);
+  margin-inline: auto;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+.sheet h2:focus {
+  outline: 0;
+}
+.sheet .moon {
+  margin: 0;
+  color: var(--gold);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+.sheet .scroller {
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 7rem;
+  overflow-y: auto;
+  border: 3px solid var(--gold);
+  border-radius: 14px;
+  background: var(--sand);
+  color: var(--ink);
+}
+.sheet table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  table-layout: fixed;
+  text-align: center;
+}
+.sheet th,
+.sheet td {
+  padding: 0.45rem 0.2rem;
+}
+.sheet thead th,
+.sheet tfoot th,
+.sheet tfoot td {
+  position: sticky;
+  background: #fff6df;
+}
+.sheet thead th {
+  top: 0;
+  border-bottom: 2px solid #b79f6d;
+}
+.sheet tfoot th,
+.sheet tfoot td {
+  bottom: 0;
+  border-top: 2px solid var(--ink);
+  font-weight: 700;
+}
+.sheet tr[data-newest] > * {
+  background: rgb(242 182 50 / 0.45);
+  font-weight: 700;
+}
+.sheet .button {
+  min-height: 44px;
+}
