@@ -507,28 +507,33 @@ test('the pass and a whole trick by keyboard alone', async ({ page }) => {
   await expect(hand(page).locator(':focus')).toHaveCount(1);
 });
 
-/** Everything on the table and in its labels, without the drawings every page carries. */
+/**
+ * Every text and attribute on the page, but for the drawings every page carries and the shapes of
+ * the icons, whose paths read like card ids.
+ */
 const pageText = (page: Page) =>
-  page.evaluate(() => {
-    const copy = document.body.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll('defs, script, astro-island > template').forEach((el) => el.remove());
-    copy.querySelectorAll('astro-island').forEach((el) => el.removeAttribute('props'));
-    return copy.innerHTML;
-  });
+  page.evaluate(() =>
+    [document.body, ...document.body.querySelectorAll('*')]
+      .filter((el) => !el.closest('defs, script, template'))
+      .flatMap((el) => [
+        ...[...el.attributes].filter((a) => a.name !== 'd' && el.tagName !== 'ASTRO-ISLAND').map((a) => a.value),
+        ...[...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent!),
+      ])
+      .join('\n'),
+  );
 
 async function namesNoBotCard(page: Page) {
   const s = await data(page);
-  const html = await pageText(page);
+  const text = await pageText(page);
   const names = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
   const ranks: Record<number, string> = { 1: 'ace', 11: 'jack', 12: 'queen', 13: 'king' };
   // All that the bots hold, what the person gave them included.
   const hidden = s.hands.slice(1).flat();
   expect(hidden.length).toBeGreaterThan(0);
-  for (const c of hidden) {
-    for (const form of [`"${c.id}"`, `#card-${c.id}"`, `#card-${c.id}-small`, `${ranks[c.rank] ?? c.rank} of ${names[c.suit]}`]) {
-      expect(new RegExp(`(?<![0-9])${form}`, 'i').test(html), `${c.id} as ${form}`).toBe(false);
-    }
-  }
+  const named = hidden.filter((c) =>
+    new RegExp(`(?<![A-Za-z0-9])(${c.id}|${ranks[c.rank] ?? c.rank} of ${names[c.suit]})(?![0-9])`, 'i').test(text),
+  );
+  expect(named.map((c) => c.id)).toEqual([]);
 }
 
 test('nothing on the page names a card that a bot holds', async ({ page }) => {
