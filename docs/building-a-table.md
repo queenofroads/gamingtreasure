@@ -52,6 +52,12 @@ export default function Table() {
 The page is a copy of `src/pages/solitaire.astro`: `<TableArt cards />` (no `cards` without playing cards),
 `<Table client:load />`, a heading with `id="rules"`, and `import '../table/guide.css'`.
 
+## Face-down cards
+
+A card game with face-down cards must call `showCardBack` from `src/table/cardBack.tsx` in a `useLayoutEffect`, before
+its first cards are seen, and draw them as `#card-back`. It must also put `<CardBackChoice />` last in its Settings,
+which stays empty until the visitor has unlocked the gift.
+
 ## Whose turn it is
 
 Two taps can arrive before the page is drawn again. So before a tap plays a move, ask

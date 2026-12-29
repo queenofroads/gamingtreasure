@@ -291,6 +291,9 @@
 .choice + p {
   margin: 0.9rem 0 0;
 }
+p + .choice {
+  margin-top: 1.4rem;
+}
 
 /* Who is playing */
 .seats {
