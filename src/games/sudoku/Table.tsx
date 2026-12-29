@@ -246,14 +246,17 @@ export default function Table() {
                   class="key digit"
                   data-done={isDone(digit) || undefined}
                   aria-disabled={!mayChange}
-                  aria-label={`${noting ? 'Note ' : ''}${digit}, ${isDone(digit) ? 'all placed' : `${left(digit)} left`}`}
                   onClick={() => enter(digit)}
                 >
-                  <b>{digit}</b>
+                  {noting && <span class="visually-hidden">Note </span>}
+                  <b>{digit}</b>{' '}
                   {isDone(digit) ? (
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M5 12.5L10 17.5L19 7" />
-                    </svg>
+                    <>
+                      <span class="visually-hidden">all placed</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12.5L10 17.5L19 7" />
+                      </svg>
+                    </>
                   ) : (
                     <small>{state ? `${left(digit)} left` : ''}</small>
                   )}

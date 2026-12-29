@@ -62,6 +62,7 @@ function describe(before: MinesweeperState, { type, cell }: Move, after: Mineswe
     const tally = left < 0 ? `${count(-left, 'flag')} too many` : `${count(left, 'mine')} left`;
     return `${after.flags[cell] ? 'Flag on' : 'Flag taken off'} ${placeName(after, cell)}. ${tally}.`;
   }
+  if (after.exploded !== null) return `A mine at ${placeName(after, after.exploded)}.`;
   const opened = after.open.filter(Boolean).length - before.open.filter(Boolean).length;
   const near = adjacentMines(after, cell);
   if (opened === 1 && type === 'reveal') return `${near ? count(near, 'mine') : 'No mines'} near.`;

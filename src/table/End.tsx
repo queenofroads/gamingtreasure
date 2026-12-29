@@ -10,6 +10,8 @@ interface Props {
   /** The detail, as words within a paragraph. */
   children?: ComponentChildren;
   stats: Stats | null;
+  /** Pass `game.reopened` with `keepFinished`: a page that opens on a finished game leaves the focus alone. */
+  quiet?: boolean;
   /** Left out: no Play again, as with one word a day. */
   onAgain?: () => void;
   /** A button of the game's own, such as Share, shown before the others. */
@@ -19,10 +21,12 @@ interface Props {
 const plural = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
 /** How a game ended. The page must include TableArt.astro, which holds the chest. */
-export default function End({ result, heading, children, stats, onAgain, action }: Props) {
+export default function End({ result, heading, children, stats, quiet, onAgain, action }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   // Not the button, so a tap or key meant for the last card cannot start a new game.
-  useEffect(() => title.current!.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    if (!quiet) title.current!.focus({ preventScroll: true });
+  }, []);
   return (
     <div class="end" onClick={(event) => event.stopPropagation()}>
       <svg class="chest" viewBox="-60 -110 460 400" aria-hidden="true">

@@ -35,7 +35,10 @@ export interface GameConfig<S, M> {
   options: () => unknown;
   /** False for an untouched deal, which is neither saved nor counted. */
   started: (s: S) => boolean;
-  /** What a screen reader hears after a move. */
+  /**
+   * What a screen reader hears after a move. How a counted game ended, such as "You lost.", is said
+   * after it; the text may be empty.
+   */
   describe: (before: S, move: M, after: S) => string;
   /** True for a card game, which is dealt. Any other game is started. */
   cards?: boolean;
@@ -55,7 +58,10 @@ export interface GameConfig<S, M> {
    * New game had been pressed, and a new game takes its place without a message.
    */
   outOfDate?: (s: S) => boolean;
-  /** Before the page is drawn: the place to clear a selection, stop a drag and plan movement. */
+  /**
+   * Before the page is drawn: the place to clear a selection, stop a drag and plan movement. Not to
+   * speak: `say()` in here is lost, as every change but a load is followed by words of its own.
+   */
   onChange?: (change: Change<S>) => void;
 }
 
@@ -67,6 +73,8 @@ export interface Game<S, M> {
   result: Result;
   /** Set when a counted game ends. */
   stats: Stats | null;
+  /** For End's `quiet`: true for a kept game that was over before the page was opened. */
+  reopened: boolean;
   /** Why a save could not be used, gone after the first move. */
   notice: string | null;
   canUndo: boolean;
@@ -151,6 +159,7 @@ interface View<S> {
   notice: string | null;
   stats: Stats | null;
   round: number;
+  reopened: boolean;
 }
 
 export function useGame<S, M>(config: GameConfig<S, M>): Game<S, M> {
@@ -174,6 +183,7 @@ export function useGame<S, M>(config: GameConfig<S, M>): Game<S, M> {
       stats: null,
       ...patch,
       round: (before?.round ?? 0) + added,
+      reopened: kind === 'load' && isOver(patch.state),
     };
     latest.current.onChange?.({ kind, before: before?.state ?? null, after: patch.state });
     setView(live.current);
@@ -249,7 +259,8 @@ export function useGame<S, M>(config: GameConfig<S, M>): Game<S, M> {
       past: over ? [] : [...past, state],
       stats: counted ? recordResult(slug, result === 'won') : null,
     });
-    say(counted && result !== 'playing' ? ENDINGS[result] : describe(state, move, next));
+    const ending = counted && result !== 'playing' ? ENDINGS[result] : '';
+    say(`${describe(state, move, next)} ${ending}`.trim());
     return true;
   }
 
@@ -283,6 +294,7 @@ export function useGame<S, M>(config: GameConfig<S, M>): Game<S, M> {
     live: () => live.current?.state ?? null,
     result: view ? config.engine.result(view.state) : 'playing',
     stats: view?.stats ?? null,
+    reopened: view?.reopened ?? false,
     notice: view?.notice ?? null,
     canUndo,
     play,

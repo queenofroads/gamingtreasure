@@ -10,7 +10,7 @@ const button = (page: Page, name: string | RegExp) => page.getByRole('button', {
 const at = (page: Page, row: number, col: number) =>
   page.getByRole('gridcell', { name: new RegExp(`^Row ${row}, column ${col}, `) });
 const cell = (page: Page, index: number) => page.locator(`[data-cell="${index}"]`);
-const digit = (page: Page, n: number) => button(page, new RegExp(`^(Note )?${n}, `));
+const digit = (page: Page, n: number) => button(page, new RegExp(`^(Note )?${n} `));
 const stored = (page: Page, key: string) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
 const board = (page: Page) =>
@@ -48,7 +48,7 @@ test('a cell and then a number fills it in, and the pad counts', async ({ page }
   const value = ANSWER[target]!;
   await cell(page, target).click();
   await expect(cell(page, target)).toHaveAttribute('aria-selected', 'true');
-  const left = async () => Number(/(\d+) left/.exec((await digit(page, value).getAttribute('aria-label'))!)![1]);
+  const left = async () => Number(/(\d+) left/.exec((await digit(page, value).textContent())!)![1]);
   const before = await left();
   await digit(page, value).click();
   await expect(cell(page, target)).toHaveAccessibleName(new RegExp(`, ${value}$`));
@@ -175,7 +175,7 @@ test('the last number wins, counts once and Play again starts afresh', async ({ 
   const last = EMPTY.at(-1)!;
   await expect(cell(page, last)).toHaveAttribute('aria-selected', 'true');
   for (let n = 1; n <= 9; n++) {
-    if (n !== ANSWER[last]) await expect(digit(page, n)).toHaveAccessibleName(`${n}, all placed`);
+    if (n !== ANSWER[last]) await expect(digit(page, n)).toHaveAccessibleName(`${n} all placed`);
   }
   await digit(page, ANSWER[last]!).click();
   await expect(page.getByRole('heading', { name: 'Every number found!' })).toBeVisible();
