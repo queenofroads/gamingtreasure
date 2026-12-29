@@ -253,7 +253,7 @@ export function useGame<S, M>(config: GameConfig<S, M>): Game<S, M> {
     const counted = over && isCounted(next);
     const result = engine.result(next);
     if (over && !keepFinished) clearGame(slug, engine.version);
-    else if (started(next)) saveGame(slug, engine.version, next);
+    else if (started(next)) saveGame(slug, engine.version, next, over);
     show('move', {
       state: next,
       past: over ? [] : [...past, state],
@@ -275,7 +275,7 @@ export function useGame<S, M>(config: GameConfig<S, M>): Game<S, M> {
     if (!to) return;
     const { slug, engine, started } = latest.current;
     // An untouched deal is not a game to come back to.
-    if (started(to.state)) saveGame(slug, engine.version, to.state);
+    if (started(to.state)) saveGame(slug, engine.version, to.state, isOver(to.state));
     else clearGame(slug, engine.version);
     show('undo', { ...to, notice: live.current!.notice });
     say('Move undone.');

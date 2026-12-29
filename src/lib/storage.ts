@@ -94,10 +94,18 @@ function isNewer(text: string | null | undefined, version: number): boolean {
   return isObject(saved) && typeof saved.version === 'number' && saved.version > version;
 }
 
-/** False when the game could not be stored, or when a newer version of the site has a save. */
-export function saveGame<T>(slug: string, version: number, data: T): boolean {
+/**
+ * False when the game could not be stored, or when a newer version of the site has a save.
+ * A `finished` game loads like any other but is not listed by savedSlugs().
+ */
+export function saveGame<T>(slug: string, version: number, data: T, finished = false): boolean {
   if (isNewer(read(gameKey(slug)), version)) return false;
-  const saved = write(gameKey(slug), { version, savedAt: Date.now(), data });
+  const saved = write(gameKey(slug), {
+    version,
+    savedAt: Date.now(),
+    data,
+    ...(finished && { finished }),
+  });
   if (saved) noteSave(slug);
   return saved;
 }
@@ -169,7 +177,7 @@ export function clearGame(slug: string, version: number): void {
   noteSave(slug);
 }
 
-/** Slugs with a saved game, newest first. Damaged entries are skipped, not removed. */
+/** Slugs with a game to go on with, newest first. Finished and damaged ones are skipped, not removed. */
 export function savedSlugs(): string[] {
   const found: { slug: string; savedAt: number }[] = [];
   try {
@@ -181,7 +189,8 @@ export function savedSlugs(): string[] {
         isObject(saved) &&
         typeof saved.version === 'number' &&
         typeof saved.savedAt === 'number' &&
-        'data' in saved
+        'data' in saved &&
+        saved.finished !== true
       ) {
         found.push({ slug: key.slice(GAME_PREFIX.length), savedAt: saved.savedAt });
       }

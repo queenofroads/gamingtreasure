@@ -256,6 +256,8 @@ test('a kept game is shown again when it is over, counted once, until its day is
   await take(page, 3, '3 1 3 1');
   await take(page, 3, '3 1 3 1 3 1');
   await expect(button(page, 'Play again')).toHaveCount(0);
+  // Kept, but over: the homepage must not offer to continue it.
+  expect((await stored(page, SAVE)).finished).toBe(true);
   await page.goto('/?keep=yes&day=5');
   await expect(page.getByText('It took 6 turns. 0 wins from 1 game on this device.')).toBeVisible();
   await expect(taken(page)).toHaveAttribute('data-changes', 'load');
@@ -273,6 +275,7 @@ test('a kept game is shown again when it is over, counted once, until its day is
 test("an earlier day's unfinished game counts as played and makes way for today's", async ({ page }) => {
   await open(page, '&keep=yes&day=5');
   await take(page, 1, '1 3');
+  expect(await stored(page, SAVE)).not.toHaveProperty('finished');
   await page.goto('/?keep=yes&day=6');
   await expect(page.getByText(/left on day 6/)).toBeVisible();
   await expect(taken(page)).toHaveAttribute('data-taken', '');

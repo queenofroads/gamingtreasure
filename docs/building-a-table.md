@@ -125,6 +125,8 @@ const thinking = useBots({
 
 Treasure Word uses `keepFinished: true`, `newGame={false}` on Frame, no `onAgain`, and Share in `action`.
 
+- A finished word is saved marked `finished`, so the homepage does not offer to continue it.
+
 - `outOfDate: (s) => s.day !== today()`, and nothing more. A finished word of yesterday is out of date
   as well.
 - `outOfDate` is asked only when a save is read. For a page left open past midnight, listen for

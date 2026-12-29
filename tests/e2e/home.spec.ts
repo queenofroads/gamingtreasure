@@ -155,6 +155,32 @@ for (const [kind, value] of [
   });
 }
 
+for (const [kind, finished] of [['finished', true], ['unfinished', false]] as const) {
+  test(`a kept ${kind} game ${finished ? 'is not' : 'is'} one to continue`, async ({ page }) => {
+    await page.addInitScript(
+      (over) =>
+        localStorage.setItem(
+          'gt:game:solitaire',
+          JSON.stringify({ version: 1, savedAt: 1, data: {}, ...(over && { finished: true }) }),
+        ),
+      finished,
+    );
+    // Hold the scripts back so the page is painted before they run.
+    await page.route('**/*.js', async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.continue();
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+    await tiles(page).first().waitFor();
+    await expect(page.locator('html[data-saved]')).toHaveCount(finished ? 0 : 1);
+    const before = await tiles(page).first().boundingBox();
+    await expect(search(page)).toBeEnabled();
+    await expect(page.getByRole('region', { name: 'Continue playing' })).toHaveCount(finished ? 0 : 1);
+    const after = await tiles(page).first().boundingBox();
+    expect(Math.abs(after!.y - before!.y)).toBeLessThan(1);
+  });
+}
+
 test('Surprise me opens a ready game', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Surprise me' }).click();
