@@ -108,6 +108,12 @@
   border-radius: 50%;
   background: rgb(6 34 42 / 0.18);
 }
+.trick .middle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
 .spot {
   position: absolute;
   width: var(--card-width);

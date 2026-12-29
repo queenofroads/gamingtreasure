@@ -5,9 +5,13 @@ import { viewFor, type HeartsState } from '../../src/games/hearts/engine';
 import {
   atHand,
   beforeMoon,
+  crowded,
   fullTrick,
+  gains,
+  lastMoon,
   lastTrick,
   legal,
+  onePoint,
   reach,
   refusals,
   SAVE,
@@ -103,14 +107,124 @@ test('a fresh deal shows thirteen sorted cards and asks for three to pass', asyn
   await expect(panel(page)).toContainText('Pick three cards to pass left to Pearl.');
   await expect(passButton(page)).toBeDisabled();
   await expect(bots(page)).toHaveCount(3);
-  await expect(bots(page).nth(0)).toContainText('Pearl13 cards0 · +00 points, 0 this hand');
+  await expect(bots(page).nth(0)).toContainText('Pearl13 cards0 points');
   await expect(bots(page).nth(1)).toContainText('Finn');
   await expect(bots(page).nth(2)).toContainText('Marlow');
-  await expect(page.locator('.own')).toContainText('You0 · +00 points, 0 this handTo play');
+  await expect(page.locator('.own')).toContainText('You0 pointsTo play');
+  await expect(page.locator('.board')).not.toContainText('this hand');
   await expect(button(page, 'Undo')).toBeDisabled();
   expect(await stored(page)).toBeNull();
   expect(errors).toEqual([]);
   expect(elsewhere).toEqual([]);
+});
+
+/** Each bot's total, and what each has taken in this hand. */
+const totals = (page: Page) => page.locator('.seats .total');
+const gained = (page: Page) => page.locator('.seats .gain');
+const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
+const gain = (n: number) => (n ? `+${n} this hand` : '');
+
+for (const [name, position] of [['some', gains], ['a total of one', onePoint]] as const) {
+  test(`each seat shows its total, and what this hand has brought only when it has: ${name}`, async ({ page }) => {
+    const s = position();
+    await start(page, s);
+    const { scores, taken } = viewFor(s, 0);
+    await expect(totals(page)).toHaveText(scores.slice(1).map(points));
+    await expect(gained(page)).toHaveText(taken.slice(1).map(gain));
+    await expect(page.locator('.own .total')).toHaveText(points(scores[0]!));
+    await expect(page.locator('.own .gain')).toHaveText(gain(taken[0]!));
+  });
+}
+
+/** Where the things round the trick stand. */
+const places = (page: Page) =>
+  page.evaluate(() =>
+    ['.seats', '.seats li:nth-child(3) .total', '.trick', '.hand', '.own strong', '.own .total', '.own em'].map((s) => {
+      const { x, y, width, height } = document.querySelector(s)!.getBoundingClientRect();
+      // By the middle: a box may grow while its words stay where they were.
+      return [s, Math.round(x + width / 2), Math.round(y), Math.round(height)];
+    }),
+  );
+
+test('nothing moves when a hand’s first points arrive', async ({ page }) => {
+  await slowBot(page);
+  const s = reach(
+    (x) => x.phase === 'playing' && x.trick.length === 4 && viewFor(x, 0).taken.every((n) => !n) && x.trick.some((p) => p.card.suit === 'H'),
+  );
+  await start(page, s);
+  await hidePage(page, true);
+  const before = await places(page);
+  await button(page, 'Go on').click();
+  await expect(page.locator('.board')).toContainText('this hand');
+  expect(await places(page)).toEqual(before);
+});
+
+test('the longest scores fit', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 800 });
+  await start(page, crowded());
+  await expect(totals(page)).toHaveCount(3);
+  await expect(page.locator('.own .gain')).toContainText('this hand');
+  const { sideways, below, spill } = await fits(page);
+  expect(sideways).toBeLessThanOrEqual(0);
+  expect(below).toBeLessThanOrEqual(0);
+  expect(spill).toBeLessThanOrEqual(1);
+  const bad = await page.evaluate(() => {
+    const rect = (el: Element) => el.getBoundingClientRect();
+    const out = (el: Element, box: Element) => {
+      const a = rect(el);
+      const b = rect(box);
+      return a.left < b.left - 0.5 || a.right > b.right + 0.5 || a.bottom > b.bottom + 0.5;
+    };
+    const wrong: string[] = [];
+    // One line of text each.
+    for (const el of document.querySelectorAll('.total, .gain, .own strong, .own em')) {
+      if (rect(el).height > parseFloat(getComputedStyle(el).fontSize) * 2.1) wrong.push(`${el.textContent} wraps`);
+    }
+    for (const li of document.querySelectorAll('.seats li')) {
+      for (const el of li.querySelectorAll('.total, .gain')) if (out(el, li)) wrong.push(`${el.textContent} spills`);
+    }
+    const own = [...document.querySelectorAll('.own strong, .own .total, .own .gain, .own em')];
+    own.forEach((el, i) => {
+      if (out(el, document.querySelector('.own')!)) wrong.push(`own ${el.textContent} spills`);
+      if (i && rect(el).left < rect(own[i - 1]!).right) wrong.push(`own ${el.textContent} overlaps`);
+    });
+    return wrong;
+  });
+  expect(bad).toEqual([]);
+});
+
+/** Which way the arrow in the middle points, read from where its tip is drawn. */
+const pointing = (page: Page) =>
+  trick(page)
+    .locator('[data-tip]')
+    .evaluate((path: SVGPathElement) => {
+      const svg = path.ownerSVGElement!.getBoundingClientRect();
+      const tip = new DOMPoint(...(path.dataset.tip!.split(' ').map(Number) as [number, number])).matrixTransform(path.getScreenCTM()!);
+      const x = tip.x - (svg.left + svg.width / 2);
+      const y = tip.y - (svg.top + svg.height / 2);
+      return Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'across' : 'down';
+    });
+
+for (const [at, direction] of [[0, 'left'], [1, 'right'], [2, 'across']] as const) {
+  test(`while passing ${direction} an arrow points that way`, async ({ page }) => {
+    await start(page, atHand(at));
+    await expect(trick(page).locator('svg')).toBeVisible();
+    await expect(trick(page).locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(await pointing(page)).toBe(direction);
+    // In the middle of the circle.
+    const [arrow, middle] = await Promise.all([trick(page).locator('svg').boundingBox(), trick(page).boundingBox()]);
+    expect(Math.abs(arrow!.x + arrow!.width / 2 - (middle!.x + middle!.width / 2))).toBeLessThan(2);
+    expect(Math.abs(arrow!.y + arrow!.height / 2 - (middle!.y + middle!.height / 2))).toBeLessThan(2);
+    await pick(page);
+    await passButton(page).click();
+    await expect(panel(page)).toContainText('gave you the marked cards');
+    await expect(trick(page).locator('[data-tip]')).toHaveCount(0);
+  });
+}
+
+test('a hand without passing has no arrow', async ({ page }) => {
+  await start(page, atHand(3));
+  await expect(trick(page).locator('[data-tip]')).toHaveCount(0);
 });
 
 test('a card is picked, put back, and a fourth is turned away', async ({ page }) => {
@@ -416,8 +530,34 @@ test('a moon is told', async ({ page }) => {
   await expect(page.locator('.sheet .moon')).toHaveText('Pearl shot the moon! 26 points for everyone else.');
   await expect(status(page)).toContainText('Pearl shot the moon!');
   await expect(page.getByRole('row').last()).toHaveText('Total2602626');
-  await expect(bots(page).nth(0)).toContainText('0 · +0');
-  await expect(bots(page).nth(1)).toContainText('26 · +26');
+  // With the sheet up, only the totals.
+  await expect(totals(page)).toHaveText(['0 points', '26 points', '26 points']);
+  await expect(page.locator('.seats')).not.toContainText('this hand');
+});
+
+test('a moon in the last hand is shown above the totals at the end', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 800 });
+  await start(page, lastMoon());
+  await button(page, 'Go on').click();
+  const moon = page.locator('.end .moon');
+  await expect(moon).toHaveText('Pearl shot the moon! 26 points for everyone else.');
+  await expect(moon).toBeInViewport({ ratio: 1 });
+  const totals = page.locator('.end .totals');
+  await expect(totals).toContainText(/^You\s\d+, Pearl\s\d+/);
+  const [above, below] = await Promise.all([moon.boundingBox(), totals.boundingBox()]);
+  expect(above!.y + above!.height).toBeLessThanOrEqual(below!.y + 1);
+  await settled(page);
+  const { sideways, below: past, spill } = await fits(page);
+  expect(sideways).toBeLessThanOrEqual(0);
+  expect(past).toBeLessThanOrEqual(0);
+  expect(spill).toBeLessThanOrEqual(1);
+});
+
+test('an end without a moon says nothing of one', async ({ page }) => {
+  await start(page, lastTrick(true));
+  await button(page, 'Go on').click();
+  await expect(page.locator('.end .totals')).toBeVisible();
+  await expect(page.locator('.end')).not.toContainText('moon');
 });
 
 for (const won of [true, false]) {

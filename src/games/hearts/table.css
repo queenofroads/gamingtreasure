@@ -72,3 +72,61 @@
 .sheet .button {
   min-height: 44px;
 }
+
+/* A moon in the last hand is told again at the end, above the totals. */
+.hearts .end .moon {
+  display: block;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* A seat's line is two: the total, and under it this hand's, whose place is kept while it is empty. */
+.hearts .trick-board {
+  --seats: 7.3rem;
+}
+.hearts .seats li > span {
+  grid-template-rows: 1.95rem auto;
+}
+.hearts .seats .line {
+  display: grid;
+  grid-template-rows: 1.25em 1.25em;
+  line-height: 1.25;
+}
+.hearts .gain {
+  color: var(--mist);
+}
+/* The person's two stand side by side. */
+.hearts .own > span {
+  display: flex;
+  gap: 0.7rem;
+}
+.hearts .own .gain {
+  min-width: 6.5em;
+  text-align: left;
+}
+
+/* Drawn in the middle of the table while passing. */
+.pass-arrow {
+  width: var(--card-width);
+  fill: var(--gold);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 40rem) {
+  .hearts .trick-board {
+    --seats: 7rem;
+  }
+  .hearts .own {
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+  }
+  /* There is no room to balance the words for the turn. */
+  .hearts .own::before {
+    display: none;
+  }
+  .hearts .own > span {
+    gap: 0.5rem;
+  }
+}

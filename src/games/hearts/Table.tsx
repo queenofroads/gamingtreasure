@@ -19,6 +19,7 @@ import {
   type HeartsMove,
   type HeartsState,
   type HeartsView,
+  type PassDirection,
 } from './engine';
 import './table.css';
 
@@ -168,8 +169,8 @@ export default function Table() {
   const finished = view?.phase === 'finished';
   const playable = new Set(state && myPlay(state) ? legalCards(state.hands[0]!, state.trick, state.tricks).map((c) => c.id) : []);
   const firstTrick = view?.phase === 'playing' && !view.tricks.length;
-  // What this hand has brought each seat so far; once it is over, what it scored.
-  const gained = finished ? view.history.at(-1)! : view?.taken;
+  // What this hand has brought each seat so far. Once it is over, only the totals stand.
+  const gained = finished ? [0, 0, 0, 0] : view?.taken;
 
   return (
     <Frame title="Hearts" class="hearts" game={game}>
@@ -190,6 +191,7 @@ export default function Table() {
         dealing={dealing.current}
         onCard={tapCard}
         onTrick={collect}
+        middle={view?.phase === 'passing' && <PassArrow direction={view.direction} />}
         panel={view && <Panel view={view} picked={picked.length} hint={hint} onPass={pass} onGoOn={collect} />}
       >
         {view && over ? (
@@ -203,7 +205,8 @@ export default function Table() {
             stats={game.stats}
             onAgain={game.deal}
           >
-            {totalsLine(view.scores)}.
+            {view.moon !== null && <span class="moon">{moonLine(view.moon)}</span>}
+            <span class="totals">{totalsLine(view.scores)}.</span>
           </End>
         ) : (
           finished && <Scores view={view} onNext={nextHand} />
@@ -213,16 +216,21 @@ export default function Table() {
   );
 }
 
-/** "24 · +5": the total, and what this hand has brought. */
+/** The total, and under or beside it what this hand has brought. Both keep their places. */
 const Score = ({ total, hand }: { total: number; hand: number }) => (
   <>
-    <span aria-hidden="true">
-      {total} · +{hand}
-    </span>
-    <span class="visually-hidden">
-      {count(total, 'point')}, {hand} this hand
-    </span>
+    <span class="total">{count(total, 'point')}</span>
+    <span class="gain">{hand > 0 && `+${hand} this hand`}</span>
   </>
+);
+
+const TURNS = { left: -90, across: 0, right: 90, none: 0 };
+
+/** An arrow toward the seat that gets the cards. The words below say the same. */
+const PassArrow = ({ direction }: { direction: PassDirection }) => (
+  <svg class="pass-arrow" viewBox="0 0 48 48" aria-hidden="true">
+    <path transform={`rotate(${TURNS[direction]} 24 24)`} data-tip="24 3" d="M24 3L43 24H32V45H16V24H5Z" />
+  </svg>
 );
 
 interface PanelProps {

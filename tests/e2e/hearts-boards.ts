@@ -10,6 +10,7 @@ import {
   viewFor,
   type HeartsMove,
   type HeartsState,
+  type HeartsView,
 } from '../../src/games/hearts/engine';
 import { power } from '../../src/games/tricks';
 import { createRandom } from '../../src/lib/random';
@@ -138,6 +139,14 @@ export const beforeMoon = () =>
     moon,
   );
 
+/** One collection from the end of the game, and the last hand a moon of Pearl's. */
+export const lastMoon = () =>
+  reach((s) => {
+    if (s.tricks.length !== 12 || s.trick.length !== 4) return false;
+    const after = hearts.apply(s, { type: 'collect' });
+    return viewFor(after, 0).moon === 1 && !!hearts.outcome(after);
+  }, moon);
+
 /** One collection from the end of the game, which the person wins or loses. */
 export const lastTrick = (won: boolean) =>
   reach((s) => {
@@ -145,6 +154,17 @@ export const lastTrick = (won: boolean) =>
     const over = hearts.outcome(hearts.apply(s, { type: 'collect' }));
     return !!over && over.winners.includes(0) === won;
   });
+
+const toPlay = (more: (v: HeartsView) => boolean) => reach((s) => mine(s) && more(viewFor(s, 0)));
+
+/** The person's turn, one bot with points from this hand and another without. */
+export const gains = () => toPlay((v) => v.taken.slice(1).some((n) => n > 0) && v.taken.slice(1).includes(0));
+
+/** A seat has a total of exactly one. */
+export const onePoint = () => toPlay((v) => v.scores.includes(1));
+
+/** The longest lines there are: every total in two figures, and much taken in this hand, by the person too. */
+export const crowded = () => toPlay((v) => v.scores.every((n) => n >= 10) && v.taken[0]! > 0 && v.taken.some((n) => n >= 13));
 
 /** Stored before the first visit only, so a reload meets whatever the game left. */
 export const seed = (page: Page, data: HeartsState) =>

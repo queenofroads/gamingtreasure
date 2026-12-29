@@ -39,6 +39,8 @@ interface Props {
   dealing?: number;
   onCard: (card: DeckCard) => void;
   onTrick: () => void;
+  /** Stands in the middle of the trick while no card does. */
+  middle?: ComponentChildren;
   /** Words and buttons in the middle, below the trick. */
   panel: ComponentChildren;
   /** Put in place of the trick and the hand. An element with data-focus gets the focus if it was lost. */
@@ -138,6 +140,7 @@ export default function TrickTable(props: Props) {
         {children || (
           <>
             <div class="trick" role="group" aria-label="The trick" data-pile="trick" onClick={props.onTrick}>
+              {!trick.length && props.middle && <div class="middle">{props.middle}</div>}
               {SPOTS.map((seat) => {
                 const card = trick.find((p) => p.seat === seat)?.card;
                 const won = !!card && winner === seat;
