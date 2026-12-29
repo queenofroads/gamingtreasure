@@ -327,7 +327,8 @@
   .minesweeper.medium .pan {
     touch-action: pan-x pinch-zoom;
   }
-  .minesweeper.medium .track {
+  .minesweeper.medium .track,
+  :root[data-size='medium'] .minesweeper:not(.on) .track {
     display: block;
   }
   /* Nothing is left to tap once it is lost, so all of it can be shown at once. */
@@ -346,7 +347,8 @@
   .minesweeper.large .pan {
     touch-action: pan-x pinch-zoom;
   }
-  .minesweeper.large .track {
+  .minesweeper.large .track,
+  :root[data-size='large'] .minesweeper:not(.on) .track {
     display: block;
   }
 }
