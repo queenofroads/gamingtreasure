@@ -1,4 +1,4 @@
-import type { TargetedKeyboardEvent, TargetedMouseEvent } from 'preact';
+import type { TargetedMouseEvent } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { readChoice } from '../../table/Choice';
 import End from '../../table/End';
@@ -52,6 +52,8 @@ export default function Table() {
   const grid = useRef<HTMLDivElement>(null);
   /** Set when the picked cell should take the focus once it is drawn. */
   const focusNext = useRef(false);
+  /** What was last clicked or tapped, anywhere on the page. */
+  const pressed = useRef<Node | null>(null);
 
   const game = useGame<SudokuState, Move>({
     slug: 'sudoku',
@@ -100,34 +102,51 @@ export default function Table() {
     game.say(noting ? 'Notes off.' : 'Notes on.');
   }
 
-  function onKeyDown(event: TargetedKeyboardEvent<HTMLElement>) {
-    if (event.altKey || !game.live()) return;
-    // The dialog about levels opens inside the board.
-    if ((event.target as Element).closest('dialog')) return;
+  /** Keys are heard on the whole page, so none of them needs a click on the grid first. */
+  function onKey(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.getModifierState('AltGraph')) return;
+    const at = event.target as Element;
+    if (at.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return;
+    const now = game.live();
+    if (!now || sudoku.result(now) !== 'playing') return;
+
     const key = event.key.toLowerCase();
     if (event.ctrlKey || event.metaKey) {
-      if (key !== 'z' || event.shiftKey) return;
-      event.preventDefault();
-      game.undo();
-      return;
+      if (key === 'z' && !event.shiftKey) {
+        event.preventDefault();
+        game.undo();
+        return;
+      }
+    } else {
+      // With Shift held the key names another sign, so the place on the keyboard counts.
+      const digit = /^[1-9]$/.test(key) ? key : event.shiftKey ? /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1] : '';
+      if (digit) {
+        event.preventDefault();
+        if (!event.repeat) enter(Number(digit), event.shiftKey || noting);
+        return;
+      }
+      if (key === 'backspace' || key === 'delete' || key === '0') {
+        event.preventDefault();
+        erase();
+        return;
+      }
+      if (key === 'n') {
+        event.preventDefault();
+        if (!event.repeat) changeNoting();
+        return;
+      }
     }
-    // With Shift held the key names another sign, so the place on the keyboard counts.
-    const digit = /^[1-9]$/.test(key) ? key : event.shiftKey ? /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1] : '';
-    if (digit) {
-      if (!event.repeat) enter(Number(digit), event.shiftKey || noting);
-    } else if (key === 'backspace' || key === 'delete' || key === '0') erase();
-    else if (key === 'n') {
-      if (!event.repeat) changeNoting();
-    } else return;
-    event.preventDefault();
+    move(event, at);
   }
 
-  function onGridKey(event: TargetedKeyboardEvent<HTMLElement>) {
-    if (picked < 0 || event.altKey || event.metaKey) return;
+  /** The arrows, and on the grid Home and End, choose another cell. */
+  function move(event: KeyboardEvent, at: Element) {
+    if (picked < 0 || event.metaKey) return;
+    const onGrid = grid.current!.contains(at);
     let [row, col] = [rowOf(picked), colOf(picked)];
-    if (event.key === 'Home') [row, col] = [event.ctrlKey ? 0 : row, 0];
-    else if (event.key === 'End') [row, col] = [event.ctrlKey ? 8 : row, 8];
-    else if (event.ctrlKey) return;
+    if (onGrid && event.key === 'Home') [row, col] = [event.ctrlKey ? 0 : row, 0];
+    else if (onGrid && event.key === 'End') [row, col] = [event.ctrlKey ? 8 : row, 8];
+    else if (event.ctrlKey || (!onGrid && readingOn(at))) return;
     else if (event.key === 'ArrowUp') row = Math.max(row - 1, 0);
     else if (event.key === 'ArrowDown') row = Math.min(row + 1, 8);
     else if (event.key === 'ArrowLeft') col = Math.max(col - 1, 0);
@@ -135,10 +154,38 @@ export default function Table() {
     else return;
     event.preventDefault();
     const next = row * 9 + col;
-    if (next === picked) return;
-    focusNext.current = true;
-    setPicked(next);
+    if (next === picked) grid.current!.querySelector<HTMLElement>('[tabindex="0"]')!.focus();
+    else {
+      focusNext.current = true;
+      setPicked(next);
+    }
   }
+
+  /** True when the reader is below the table, where the arrows are wanted for scrolling. */
+  function readingOn(at: Element): boolean {
+    const table = grid.current!.closest('.table')!;
+    const below = (node: Node) =>
+      !table.contains(node) && !!(table.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (below(at)) return true;
+    // With nothing in focus, the last press tells where the reader is.
+    if (at === document.body && pressed.current && below(pressed.current)) return true;
+    // After the Rules link nothing has the focus either, so the screen is asked as well.
+    const { top, bottom, height } = grid.current!.getBoundingClientRect();
+    return Math.min(bottom, innerHeight) - Math.max(top, 0) < Math.min(height, innerHeight) / 2;
+  }
+
+  const hear = useRef(onKey);
+  hear.current = onKey;
+  useLayoutEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => hear.current(event);
+    const onPress = (event: Event) => (pressed.current = event.target as Node);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPress, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPress, true);
+    };
+  }, []);
 
   function onGridClick(event: TargetedMouseEvent<HTMLElement>) {
     const cell = (event.target as Element).closest<HTMLElement>('[data-cell]');
@@ -204,7 +251,7 @@ export default function Table() {
 
   return (
     <Frame title="Sudoku" class="sudoku" game={game} settings={choice}>
-      <div class="board" data-result={result} onKeyDown={onKeyDown}>
+      <div class="board" data-result={result}>
         {result === 'won' ? (
           <End result="won" heading="Every number found!" stats={game.stats} onAgain={playAgain}>
             You solved {level === 'easy' ? 'an' : 'a'} {level} puzzle.
@@ -212,14 +259,7 @@ export default function Table() {
         ) : (
           <>
             <div class="sheet">
-              <div
-                ref={grid}
-                class="cells"
-                role="grid"
-                aria-label="Sudoku grid"
-                onClick={onGridClick}
-                onKeyDown={onGridKey}
-              >
+              <div ref={grid} class="cells" role="grid" aria-label="Sudoku grid" onClick={onGridClick}>
                 {NINE.map((row) => (
                   <div class="row" role="row" key={row}>
                     {NINE.map((col) => square(row * 9 + col))}
@@ -228,7 +268,7 @@ export default function Table() {
               </div>
             </div>
 
-            {/* A press here leaves the focus on the grid, so that the arrow keys go on working. */}
+            {/* A press here leaves the focus where it was, so that Enter and Space cannot press the key again. */}
             <div class="pad" onMouseDown={(event) => (event.target as Element).closest('.key') && event.preventDefault()}>
               <LevelButton name="Level" value={LEVEL_NAMES[level]}>
                 {choice}

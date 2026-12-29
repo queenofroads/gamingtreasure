@@ -238,6 +238,24 @@ test.describe('midnight', () => {
     await expect(page.locator('.end')).toHaveCount(0);
   });
 
+  test('letters typed the moment the keys appear are not lost', async ({ page }) => {
+    await open(page, ['planet', ANSWER], DAY, '14T23:59:50');
+    await page.clock.runFor(12_000);
+    await page.getByRole('button', { name: "Dig for today's word" }).evaluate(async (button: HTMLElement) => {
+      const appeared = new Promise<void>((done) => {
+        new MutationObserver((_, watch) => {
+          if (!document.querySelector('.keyboard')) return;
+          watch.disconnect();
+          done();
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+      button.click();
+      await appeared;
+      for (const key of 'plan') window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    });
+    await expect.poll(() => cards(page, 1)).toBe('PLAN');
+  });
+
   test("the button on an old result opens today's word", async ({ page }) => {
     await open(page, ['planet', ANSWER], DAY, '14T23:59:50');
     await page.clock.runFor(12_000);

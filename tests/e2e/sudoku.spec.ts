@@ -80,6 +80,53 @@ test('given and entered numbers differ by more than colour', async ({ page }) =>
   expect(await font(EMPTY[0]!)).not.toBe(await font(PUZZLE.givens.findIndex(Boolean)));
 });
 
+test('the player’s numbers are easy to read and do not look like mistakes', async ({ page }) => {
+  await open(page);
+  const target = EMPTY[0]!;
+  const value = ANSWER[target]!;
+  await cell(page, target).click();
+  await page.keyboard.press(String(value));
+  const row = (c: number) => Math.floor(c / 9);
+  const apart = (a: number, b: number) =>
+    row(a) !== row(b) && a % 9 !== b % 9 && (Math.floor(row(a) / 3) !== Math.floor(row(b) / 3) || Math.floor((a % 9) / 3) !== Math.floor((b % 9) / 3));
+  /** The number's colour and its contrast with what is painted under it. */
+  const look = () =>
+    cell(page, target).evaluate((el) => {
+      const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      const read = (...colors: string[]) => {
+        for (const color of colors) {
+          paint.fillStyle = color;
+          paint.fillRect(0, 0, 1, 1);
+        }
+        return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      };
+      const light = (rgb: number[]) => {
+        const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const style = getComputedStyle(el);
+      const back = read(style.backgroundColor, /rgba?\([^)]*\)/.exec(style.backgroundImage)![0]);
+      const ink = read(getComputedStyle(el.querySelector('b')!).color);
+      const [hi, lo] = [light(back), light(ink)].sort((a, b) => b - a);
+      return { tint: (el as HTMLElement).dataset.tint ?? 'white', ink, contrast: (hi! + 0.05) / (lo! + 0.05) };
+    });
+  const see = async (tint: string) => {
+    if (tint === 'white') await expect(cell(page, target)).not.toHaveAttribute('data-tint');
+    else await expect(cell(page, target)).toHaveAttribute('data-tint', tint);
+    const { ink, contrast } = await look();
+    expect(contrast, tint).toBeGreaterThanOrEqual(4.5);
+    // Blue or teal, never red.
+    expect(ink[2]!, tint).toBeGreaterThan(ink[0]! + 80);
+  };
+  await see('picked');
+  await cell(page, EMPTY.find((c) => c !== target && row(c) === row(target))!).click();
+  await see('near');
+  await cell(page, PUZZLE.givens.findIndex((v, c) => v === value && apart(c, target))).click();
+  await see('same');
+  await cell(page, PUZZLE.givens.findIndex((v, c) => v && v !== value && apart(c, target))).click();
+  await see('white');
+});
+
 test('notes are written, removed, and cleared by a number in the same row', async ({ page }) => {
   await open(page);
   // Two empty cells that share a row.
@@ -167,6 +214,112 @@ test('the keyboard alone solves a puzzle', async ({ page }) => {
     await page.keyboard.press(String(ANSWER[target]));
   }
   await expect(page.getByRole('heading', { name: 'Every number found!' })).toBeFocused();
+});
+
+const picked = (page: Page) => page.locator('.cell[aria-selected="true"]');
+const pickedIndex = async (page: Page) => Number(await picked(page).getAttribute('data-cell'));
+
+test('typing and moving work on a fresh page, without clicking a cell first', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  await page.keyboard.press(String(ANSWER[start]));
+  await expect(cell(page, start)).toHaveAccessibleName(new RegExp(`, ${ANSWER[start]}$`));
+  await page.keyboard.press('Backspace');
+  await expect(cell(page, start)).toHaveAccessibleName(/empty$/);
+  await page.keyboard.press('ArrowRight');
+  await expect(cell(page, start + 1)).toHaveAttribute('aria-selected', 'true');
+  await expect(cell(page, start + 1)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(cell(page, start + 10)).toBeFocused();
+});
+
+test('typing still works after Undo and after New game', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  await digit(page, ANSWER[start]!).click();
+  await button(page, 'Undo').click();
+  await expect(cell(page, start)).toHaveAccessibleName(/empty$/);
+  await page.keyboard.press(String(ANSWER[start]));
+  await expect(cell(page, start)).toHaveAccessibleName(new RegExp(`, ${ANSWER[start]}$`));
+  await page.keyboard.press('Control+z');
+  await expect(cell(page, start)).toHaveAccessibleName(/empty$/);
+
+  await button(page, 'New game').click();
+  await expect(page.getByRole('status')).toHaveText('New game started.');
+  const next = await pickedIndex(page);
+  await page.keyboard.press('Shift+Digit4');
+  await expect(cell(page, next)).toHaveAccessibleName(/notes 4$/);
+});
+
+test('a number typed in the level dialog changes nothing', async ({ page }) => {
+  await open(page);
+  const before = await board(page);
+  await button(page, /^Level/).click();
+  await expect(page.getByRole('dialog', { name: 'Level' })).toBeVisible();
+  for (const key of ['5', 'Shift+Digit5', 'n', 'ArrowRight']) await page.keyboard.press(key);
+  await button(page, 'Done').click();
+  await expect(button(page, /^Notes/)).toHaveAttribute('aria-pressed', 'false');
+  expect(await stored(page, SAVE)).toBeNull();
+  // The arrow may have chosen another level, which deals at once: only compare if it did not.
+  if ((await button(page, /^Level/).textContent())!.includes('Easy')) expect(await board(page)).toEqual(before);
+});
+
+test('each key acts once, wherever the focus is, and holding it does not repeat', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  await page.keyboard.press('n');
+  await page.keyboard.down('3');
+  await page.keyboard.down('3');
+  await page.keyboard.down('3');
+  await page.keyboard.up('3');
+  await expect(cell(page, start)).toHaveAccessibleName(/notes 3$/);
+  await cell(page, start).focus();
+  await page.keyboard.press('4');
+  await expect(cell(page, start)).toHaveAccessibleName(/notes 3, 4$/);
+  await page.keyboard.press('n');
+  await expect(button(page, /^Notes/)).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('ArrowLeft');
+  await expect(cell(page, start - 1)).toBeFocused();
+});
+
+test('arrows scroll the page when the reader is in the rules below the table', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  const scrolled = () => page.evaluate(() => scrollY);
+  /** A key scrolls smoothly, so wait for the page to come to rest. */
+  const rest = () =>
+    page.waitForFunction(
+      () => new Promise((done) => {
+        const y = scrollY;
+        setTimeout(() => done(scrollY === y), 200);
+      }),
+    );
+  const scrollsOn = async () => {
+    const before = await scrolled();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(scrolled).toBeGreaterThan(before);
+    expect(await pickedIndex(page)).toBe(start);
+    await rest();
+  };
+  await page.getByText('Fill the grid so that').click();
+  await scrollsOn();
+  await page.evaluate(() => scrollTo(0, 0));
+  const scrollsUp = async () => {
+    const before = await scrolled();
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(scrolled).toBeLessThan(before);
+    expect(await pickedIndex(page)).toBe(start);
+    await rest();
+  };
+  // The link may jump to the very end of the page.
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole('link', { name: 'Rules' }).click();
+  await expect.poll(scrolled).toBeGreaterThan(200);
+  await scrollsUp();
+  // Focus on something below the table, with the page still showing part of the grid.
+  await page.evaluate(() => scrollTo(0, 150));
+  await page.getByRole('contentinfo').getByRole('link').first().evaluate((a) => (a as HTMLElement).focus({ preventScroll: true }));
+  await scrollsUp();
 });
 
 test('the last number wins, counts once and Play again starts afresh', async ({ page }) => {
