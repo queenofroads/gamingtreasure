@@ -1,0 +1,336 @@
+.four {
+  /* What stands above the board on screen: the site's name and the bar. */
+  --above: 8.4rem;
+  --players: 5.3rem;
+  --say: 2rem;
+  --rim: 9px;
+  /* Never so low that a column is under 44px: the page scrolls instead. */
+  --room: max(21rem, 100svh - var(--above) - var(--players) - var(--say) - 1.5rem);
+  /* One hole. The board is seven wide and six high, with a row over it where the next disc hangs. */
+  --cell: min(
+    (100cqw - 2 * var(--edge) - 2 * var(--rim)) / 7,
+    (var(--room) - 2 * var(--rim)) / 7,
+    5.5rem
+  );
+  /* The bar's words line up with the board. */
+  --board-width: calc(7 * var(--cell) + 2 * var(--rim));
+}
+.four .board {
+  padding: 0.25rem var(--edge) 0.75rem;
+}
+.four .players {
+  height: var(--players);
+}
+.four .seats {
+  max-width: max(var(--board-width), 24rem);
+  padding: 0;
+}
+.four .seats strong {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.four .seats strong svg {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.four .say {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--say);
+  margin: 0.55rem 0 0;
+  color: var(--sand);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.four .stage {
+  position: relative;
+  width: var(--board-width);
+  margin-inline: auto;
+}
+.rack {
+  position: relative;
+}
+.rack .sky {
+  position: relative;
+  height: var(--cell);
+  margin-inline: var(--rim);
+}
+.rack svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.rack .aim {
+  position: absolute;
+  top: 0;
+  left: calc(var(--column) * var(--cell));
+  width: var(--cell);
+  height: var(--cell);
+  padding: calc(var(--cell) * 0.08);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+/* The pale sea seen through an empty hole. */
+.rack .holes {
+  position: relative;
+  width: calc(7 * var(--cell));
+  height: calc(6 * var(--cell));
+  margin: var(--rim);
+  background: #bfe1d5;
+}
+.rack .disc,
+.rack .mark {
+  position: absolute;
+  top: calc(var(--row) * var(--cell));
+  left: calc(var(--column) * var(--cell));
+  box-sizing: border-box;
+  width: var(--cell);
+  height: var(--cell);
+}
+/* A little wider than its hole, so that no pale edge shows round it. */
+.rack .disc {
+  padding: calc(var(--cell) * 0.08);
+}
+.rack .face {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rack .panel {
+  fill: #1f6e75;
+}
+.rack .edge-of-hole {
+  fill: none;
+  stroke: #12525a;
+  stroke-width: 3;
+}
+.rack .shade {
+  fill: rgb(6 34 42 / 0.32);
+}
+.rack .rim {
+  position: absolute;
+  inset: calc(-1 * var(--rim));
+  border: var(--rim) solid #1f6e75;
+  border-radius: 14px;
+  box-shadow:
+    0 -2px 0 #6fb2ac,
+    0 7px 0 #0f4a52,
+    0 18px 28px rgb(4 26 32 / 0.45);
+  pointer-events: none;
+}
+/* The last disc: four sand corners round its hole. */
+.rack .mark[data-last] {
+  --in: 2px;
+  --length: calc(var(--cell) * 0.2);
+  --ink-line: linear-gradient(#fff6df 0 0);
+  background:
+    left var(--in) top var(--in) / var(--length) 3px no-repeat var(--ink-line),
+    right var(--in) top var(--in) / var(--length) 3px no-repeat var(--ink-line),
+    left var(--in) bottom var(--in) / var(--length) 3px no-repeat var(--ink-line),
+    right var(--in) bottom var(--in) / var(--length) 3px no-repeat var(--ink-line),
+    left var(--in) top var(--in) / 3px var(--length) no-repeat var(--ink-line),
+    right var(--in) top var(--in) / 3px var(--length) no-repeat var(--ink-line),
+    left var(--in) bottom var(--in) / 3px var(--length) no-repeat var(--ink-line),
+    right var(--in) bottom var(--in) / 3px var(--length) no-repeat var(--ink-line);
+}
+/* A winning disc: a thick ring of sand and ink, and the line through all four. */
+.rack .mark[data-win]::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border: max(4px, var(--cell) * 0.08) solid #fff6df;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink);
+}
+.rack .line {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rack .line line {
+  stroke-linecap: round;
+}
+.rack .line .edge {
+  stroke: var(--ink);
+  stroke-width: 0.15;
+}
+.rack .line .core {
+  stroke: #fff6df;
+  stroke-width: 0.07;
+}
+
+/* The seven buttons lie over all of it: the row where the disc hangs and the column below. */
+.rack .columns {
+  position: absolute;
+  inset: 0 var(--rim);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.rack .columns button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.rack .columns button[aria-disabled] {
+  cursor: default;
+}
+.rack .columns button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -1px;
+  box-shadow: inset 0 0 0 5px var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* From the row above the board, faster the further it has to go, with a small bounce. */
+  .rack .disc[data-fall] {
+    animation: four-fall calc(0.24s + var(--row) * 0.05s) linear;
+  }
+  .rack .holes[data-falling] :is(.mark, .line) {
+    animation: four-land 0.12s calc((0.24s + var(--fall-row) * 0.05s) * 0.72) backwards;
+  }
+}
+@keyframes four-land {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes four-fall {
+  from {
+    transform: translateY(calc((var(--row) + 1) * -1 * var(--cell) - var(--rim)));
+    animation-timing-function: cubic-bezier(0.45, 0, 1, 1);
+  }
+  72% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0, 0, 0.4, 1);
+  }
+  86% {
+    transform: translateY(calc(var(--cell) * -0.1));
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 1);
+  }
+}
+
+/* The end stands below the board, in place of the line there, so the last position stays in view. */
+.four .board:has(.over) .say {
+  display: none;
+}
+.four .over {
+  padding-top: 1rem;
+}
+.four .end {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.75rem;
+  text-align: left;
+}
+.four .end > div {
+  display: contents;
+}
+.four .chest {
+  grid-row: 1 / 3;
+  width: 5.5rem;
+}
+.four .end h2 {
+  align-self: end;
+  font-size: 1.6rem;
+}
+.four .end p {
+  align-self: start;
+  margin: 0.2rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+.four .end-actions {
+  grid-column: 1 / -1;
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+
+/*
+ * Beside the board where there is room: a wide table, or any screen lying on its side,
+ * where the board is bound by the height and would push the end out of sight.
+ */
+@media (orientation: landscape) {
+  @container (min-width: 38rem) {
+    .four .over {
+      position: absolute;
+      top: 50%;
+      left: calc(100% + 1.25rem);
+      width: min(17rem, (100cqw - var(--board-width)) / 2 - 2rem);
+      padding: 0;
+      transform: translateY(-50%);
+    }
+    .four .end {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      text-align: center;
+    }
+    .four .end > div {
+      display: block;
+    }
+    .four .chest {
+      width: min(13rem, 100%);
+    }
+    .four .end h2 {
+      font-size: 2.25rem;
+    }
+    .four .end p {
+      margin: 0.6rem auto 1rem;
+      font-size: 1rem;
+    }
+  }
+}
+/* A phone lying on its side: all of the end fits the height of the screen. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  @container (min-width: 38rem) {
+    .four .over {
+      left: calc(100% + 0.75rem);
+      width: min(17rem, (100cqw - var(--board-width)) / 2 - 1rem);
+    }
+    .four .chest {
+      width: 5rem;
+    }
+    .four .end h2 {
+      font-size: 1.35rem;
+    }
+    .four .end p {
+      margin: 0.3rem auto 0.5rem;
+      font-size: 0.875rem;
+    }
+    .four .end-actions {
+      gap: 0.5rem;
+      margin-top: 0;
+    }
+    .four .end-actions .button {
+      padding-inline: 0.75rem;
+      white-space: nowrap;
+    }
+  }
+}
+
+@media (max-width: 40rem) {
+  .four {
+    --above: 7.2rem;
+    --rim: 4px;
+  }
+  .rack .rim {
+    border-radius: 9px;
+  }
+}
+
+/* Two questions that follow straight on from each other. */
+.four .choice + .choice {
+  margin-top: 1.4rem;
+}

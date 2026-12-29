@@ -275,7 +275,14 @@ test('a win is told, marked and counted once', async ({ page, isMobile }) => {
   await expect(page.locator('.end p')).toContainText('Four in a row.');
   await expect(page.getByText('1 win from 1 game on this device.')).toBeVisible();
   await expect(page.locator('.rack [data-win]')).toHaveCount(4);
-  await expect(page.locator('.rack .line line')).not.toHaveCount(0);
+  // One line in two strokes, both lying on the four discs from end to end.
+  const strokes = await page.locator('.rack .line line').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+  expect(strokes).toHaveLength(2);
+  expect(strokes[1]).toEqual(strokes[0]);
+  const first = (await column(page, 1).boundingBox())!;
+  const fourth = (await column(page, 4).boundingBox())!;
+  expect(strokes[0].left).toBeCloseTo(first.x + first.width / 2, 0);
+  expect(strokes[0].right).toBeCloseTo(fourth.x + fourth.width / 2, 0);
   await expect(page.getByRole('cell', { name: /in the winning four/ })).toHaveCount(4);
   await expect(preview(page)).toHaveCount(0);
   expect(await stored(page, STATS)).toEqual({ played: 1, won: 1 });

@@ -80,7 +80,7 @@ export const GAMES: GameInfo[] = [
     players: 'Bot or same device',
     aliases: ['4 in a row'],
     blurb: 'Drop your discs and line up four.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'minesweeper',

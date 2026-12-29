@@ -1,0 +1,95 @@
+---
+import Table from '../games/four-in-a-row/Table';
+import Base from '../layouts/Base.astro';
+import TableArt from '../table/TableArt.astro';
+import '../table/guide.css';
+
+/** A disc and its mark, so that the two are told apart without colour: a ring, or a diamond. */
+const disc = (colour: string, edge: string, mark: string) =>
+  `<symbol id="four-${colour}" viewBox="-50 -50 100 100" overflow="visible">` +
+  `<circle r="48" fill="url(#g-${colour})"/><circle r="45" fill="none" stroke="${edge}" stroke-width="3" opacity=".55"/>${mark}</symbol>`;
+const DISCS =
+  disc('gold', '#8A5706', '<circle r="25" fill="none" stroke="#FFF9E8" stroke-width="8"/>') +
+  disc('coral', '#6E1C14', '<path d="M0-28L28 0L0 28L-28 0Z" fill="#6E1C14" stroke="#6E1C14" stroke-width="5" stroke-linejoin="round"/>');
+
+// The foot of a full-width board that filled up with nobody in line.
+const SIZE = 48;
+const ROWS = ['gcgcgcg', 'ggccggc', 'ccggccg'];
+const DRAWING = ROWS.flatMap((row, r) =>
+  [...row].map((colour, c) => {
+    const x = c * SIZE + SIZE / 2;
+    const y = r * SIZE + SIZE / 2;
+    return (
+      `<circle cx="${x}" cy="${y + 2}" r="21" fill="#06222A" opacity=".5"/>` +
+      `<use href="#four-${colour === 'g' ? 'gold' : 'coral'}" x="${x - 19}" y="${y - 19}" width="38" height="38"/>`
+    );
+  }),
+).join('');
+---
+
+<Base
+  title="Four in a Row: play free against the bot or a friend | Gaming Treasure"
+  description="Play Four in a Row free in your browser, against a bot with three levels or with a friend on the same device. Undo any move as you play. No ads and no sign-up."
+>
+  <TableArt more={DISCS} />
+  <noscript><p class="no-script">Four in a Row needs JavaScript. Turn it on in your browser to play.</p></noscript>
+  <Table client:load />
+
+  <div class="guide">
+    <section class="how" aria-labelledby="rules">
+      <h2 id="rules">How to play</h2>
+      <p>Drop your discs into the columns. The first to line up four wins: across, up and down, or on a slant.</p>
+      <ul>
+        <li>Gold goes first, unless you let the bot start.</li>
+        <li>A disc falls to the lowest empty space in its column.</li>
+        <li>Players take turns, one disc each.</li>
+      </ul>
+      <h3>Playing</h3>
+      <p>
+        Tap a column to drop a disc in it. On a keyboard, use Tab to reach the board, the arrow keys or
+        the numbers 1 to 7 to choose a column, and Enter or Space to drop.
+      </p>
+    </section>
+
+    <section class="draws" aria-labelledby="draw">
+      <h2 id="draw">When it's a draw</h2>
+      <svg viewBox={`0 0 ${ROWS[0]!.length * SIZE} ${ROWS.length * SIZE}`} aria-hidden="true" set:html={DRAWING} />
+      <p>If the board fills and nobody has four in a row, the game is a draw.</p>
+    </section>
+
+    <section class="questions" aria-labelledby="questions">
+      <h2 id="questions">Questions</h2>
+      <div>
+        <h3>Is it free?</h3>
+        <p>Yes. There are no ads, nothing to download and no account to make.</p>
+      </div>
+      <div>
+        <h3>Can two of us play?</h3>
+        <p>
+          Yes, on the same device. Choose two people in Settings, then start a new game and pass the
+          device over after each turn.
+        </p>
+      </div>
+      <div>
+        <h3>Is my game saved?</h3>
+        <p>
+          Yes, after every move, in this browser on this device. Come back later and it will be waiting.
+          It will not follow you to another device, and clearing your browser's data or using a private
+          window means it won't be kept.
+        </p>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .draws svg {
+    display: block;
+    width: 100%;
+    max-width: 18rem;
+    margin-bottom: 1.1rem;
+    border: 6px solid #1f6e75;
+    border-radius: 10px;
+    background: #1f6e75;
+  }
+</style>
