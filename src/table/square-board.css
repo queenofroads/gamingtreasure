@@ -26,12 +26,13 @@
 
 .square {
   --mark: #7a5c24;
+  --ground: #f3dfb6;
   position: relative;
   box-sizing: border-box;
   flex: none;
   width: var(--square);
   height: var(--square);
-  background: #f3dfb6;
+  background: var(--ground);
   color: #1c5e66;
   cursor: default;
   touch-action: manipulation;
@@ -39,7 +40,7 @@
 }
 .square[data-dark] {
   --mark: #f6e7c8;
-  background: #1c5e66;
+  --ground: #1c5e66;
   color: #f6e7c8;
 }
 .square[data-movable],
@@ -61,8 +62,14 @@
 .rank,
 .file {
   position: absolute;
+  z-index: 1;
   font: 700 max(10px, var(--square) * 0.17) / 1 var(--body);
+  text-shadow: 0 0 2px var(--ground), 0 0 3px var(--ground);
   pointer-events: none;
+}
+.rank::before,
+.file::before {
+  content: attr(data-mark);
 }
 .rank {
   top: 2px;
@@ -104,17 +111,19 @@
   pointer-events: none;
 }
 .square[data-last]::before {
-  --corner: calc(var(--square) * 0.2) 3px no-repeat linear-gradient(var(--mark) 0 0);
-  --side: 3px calc(var(--square) * 0.2) no-repeat linear-gradient(var(--mark) 0 0);
+  --across: calc(var(--square) * 0.22) 3px no-repeat linear-gradient(var(--mark) 0 0);
+  --down: 3px calc(var(--square) * 0.22) no-repeat linear-gradient(var(--mark) 0 0);
+  /* In from the edges, or they would run into the squares beside. */
+  --in: 3px;
   background:
-    left top / var(--corner),
-    right top / var(--corner),
-    left bottom / var(--corner),
-    right bottom / var(--corner),
-    left top / var(--side),
-    right top / var(--side),
-    left bottom / var(--side),
-    right bottom / var(--side),
+    left var(--in) top var(--in) / var(--across),
+    right var(--in) top var(--in) / var(--across),
+    left var(--in) bottom var(--in) / var(--across),
+    right var(--in) bottom var(--in) / var(--across),
+    left var(--in) top var(--in) / var(--down),
+    right var(--in) top var(--in) / var(--down),
+    left var(--in) bottom var(--in) / var(--down),
+    right var(--in) bottom var(--in) / var(--down),
     rgb(246 231 200 / 0.26);
 }
 .square[data-last]:not([data-dark])::before {

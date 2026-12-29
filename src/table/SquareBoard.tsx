@@ -57,8 +57,8 @@ export default function SquareBoard(props: Props) {
   /** Places on screen and squares are the same, but for a board turned round. */
   const turned = (n: number) => (flipped ? 63 - n : n);
   const places = EIGHT.flatMap((row) => EIGHT.map((column) => turned(row * 8 + column)));
-  // Until then Tab goes to the picked piece, or else to the nearest one that can move.
-  const stop = cursor ?? selected ?? places.findLast((square) => movable.has(square)) ?? turned(56);
+  // Until then Tab goes to the picked piece, or else to the first one that can move.
+  const stop = cursor ?? selected ?? places.find((square) => movable.has(square)) ?? turned(56);
 
   const cellOf = (square: number) => board.current!.querySelector<HTMLElement>(`[data-square="${square}"]`)!;
 
@@ -199,16 +199,9 @@ export default function SquareBoard(props: Props) {
         onFocus={() => setCursor(square)}
       >
         {/* The letters and numbers stand in the edge squares, wherever the board is turned. */}
-        {place % 8 === 0 && (
-          <span class="rank" aria-hidden="true">
-            {8 - (square >> 3)}
-          </span>
-        )}
-        {place >= 56 && (
-          <span class="file" aria-hidden="true">
-            {FILES[square % 8]}
-          </span>
-        )}
+        {/* Written by the stylesheet, as they are no part of what the square holds. */}
+        {place % 8 === 0 && <span class="rank" aria-hidden="true" data-mark={8 - (square >> 3)} />}
+        {place >= 56 && <span class="file" aria-hidden="true" data-mark={FILES[square % 8]} />}
         {piece && (
           <div key={piece.id} class="piece" data-card={piece.id} aria-hidden="true">
             {piece.drawing}
