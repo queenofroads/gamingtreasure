@@ -169,6 +169,112 @@ test('the keyboard alone solves a puzzle', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Every number found!' })).toBeFocused();
 });
 
+const picked = (page: Page) => page.locator('.cell[aria-selected="true"]');
+const pickedIndex = async (page: Page) => Number(await picked(page).getAttribute('data-cell'));
+
+test('typing and moving work on a fresh page, without clicking a cell first', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  await page.keyboard.press(String(ANSWER[start]));
+  await expect(cell(page, start)).toHaveAccessibleName(new RegExp(`, ${ANSWER[start]}$`));
+  await page.keyboard.press('Backspace');
+  await expect(cell(page, start)).toHaveAccessibleName(/empty$/);
+  await page.keyboard.press('ArrowRight');
+  await expect(cell(page, start + 1)).toHaveAttribute('aria-selected', 'true');
+  await expect(cell(page, start + 1)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(cell(page, start + 10)).toBeFocused();
+});
+
+test('typing still works after Undo and after New game', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  await digit(page, ANSWER[start]!).click();
+  await button(page, 'Undo').click();
+  await expect(cell(page, start)).toHaveAccessibleName(/empty$/);
+  await page.keyboard.press(String(ANSWER[start]));
+  await expect(cell(page, start)).toHaveAccessibleName(new RegExp(`, ${ANSWER[start]}$`));
+  await page.keyboard.press('Control+z');
+  await expect(cell(page, start)).toHaveAccessibleName(/empty$/);
+
+  await button(page, 'New game').click();
+  await expect(page.getByRole('status')).toHaveText('New game started.');
+  const next = await pickedIndex(page);
+  await page.keyboard.press('Shift+Digit4');
+  await expect(cell(page, next)).toHaveAccessibleName(/notes 4$/);
+});
+
+test('a number typed in the level dialog changes nothing', async ({ page }) => {
+  await open(page);
+  const before = await board(page);
+  await button(page, /^Level/).click();
+  await expect(page.getByRole('dialog', { name: 'Level' })).toBeVisible();
+  for (const key of ['5', 'Shift+Digit5', 'n', 'ArrowRight']) await page.keyboard.press(key);
+  await button(page, 'Done').click();
+  await expect(button(page, /^Notes/)).toHaveAttribute('aria-pressed', 'false');
+  expect(await stored(page, SAVE)).toBeNull();
+  // The arrow may have chosen another level, which deals at once: only compare if it did not.
+  if ((await button(page, /^Level/).textContent())!.includes('Easy')) expect(await board(page)).toEqual(before);
+});
+
+test('each key acts once, wherever the focus is, and holding it does not repeat', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  await page.keyboard.press('n');
+  await page.keyboard.down('3');
+  await page.keyboard.down('3');
+  await page.keyboard.down('3');
+  await page.keyboard.up('3');
+  await expect(cell(page, start)).toHaveAccessibleName(/notes 3$/);
+  await cell(page, start).focus();
+  await page.keyboard.press('4');
+  await expect(cell(page, start)).toHaveAccessibleName(/notes 3, 4$/);
+  await page.keyboard.press('n');
+  await expect(button(page, /^Notes/)).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('ArrowLeft');
+  await expect(cell(page, start - 1)).toBeFocused();
+});
+
+test('arrows scroll the page when the reader is in the rules below the table', async ({ page }) => {
+  await open(page);
+  const start = await pickedIndex(page);
+  const scrolled = () => page.evaluate(() => scrollY);
+  /** A key scrolls smoothly, so wait for the page to come to rest. */
+  const rest = () =>
+    page.waitForFunction(
+      () => new Promise((done) => {
+        const y = scrollY;
+        setTimeout(() => done(scrollY === y), 200);
+      }),
+    );
+  const scrollsOn = async () => {
+    const before = await scrolled();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(scrolled).toBeGreaterThan(before);
+    expect(await pickedIndex(page)).toBe(start);
+    await rest();
+  };
+  await page.getByText('Fill the grid so that').click();
+  await scrollsOn();
+  await page.evaluate(() => scrollTo(0, 0));
+  const scrollsUp = async () => {
+    const before = await scrolled();
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(scrolled).toBeLessThan(before);
+    expect(await pickedIndex(page)).toBe(start);
+    await rest();
+  };
+  // The link may jump to the very end of the page.
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole('link', { name: 'Rules' }).click();
+  await expect.poll(scrolled).toBeGreaterThan(200);
+  await scrollsUp();
+  // Focus on something below the table, with the page still showing part of the grid.
+  await page.evaluate(() => scrollTo(0, 150));
+  await page.getByRole('contentinfo').getByRole('link').first().evaluate((a) => (a as HTMLElement).focus({ preventScroll: true }));
+  await scrollsUp();
+});
+
 test('the last number wins, counts once and Play again starts afresh', async ({ page }) => {
   await seedState(page, nearlyDone(1));
   await open(page, '/sudoku');
