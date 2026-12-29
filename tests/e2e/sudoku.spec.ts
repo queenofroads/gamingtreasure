@@ -80,6 +80,53 @@ test('given and entered numbers differ by more than colour', async ({ page }) =>
   expect(await font(EMPTY[0]!)).not.toBe(await font(PUZZLE.givens.findIndex(Boolean)));
 });
 
+test('the player’s numbers are easy to read and do not look like mistakes', async ({ page }) => {
+  await open(page);
+  const target = EMPTY[0]!;
+  const value = ANSWER[target]!;
+  await cell(page, target).click();
+  await page.keyboard.press(String(value));
+  const row = (c: number) => Math.floor(c / 9);
+  const apart = (a: number, b: number) =>
+    row(a) !== row(b) && a % 9 !== b % 9 && (Math.floor(row(a) / 3) !== Math.floor(row(b) / 3) || Math.floor((a % 9) / 3) !== Math.floor((b % 9) / 3));
+  /** The number's colour and its contrast with what is painted under it. */
+  const look = () =>
+    cell(page, target).evaluate((el) => {
+      const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      const read = (...colors: string[]) => {
+        for (const color of colors) {
+          paint.fillStyle = color;
+          paint.fillRect(0, 0, 1, 1);
+        }
+        return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      };
+      const light = (rgb: number[]) => {
+        const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const style = getComputedStyle(el);
+      const back = read(style.backgroundColor, /rgba?\([^)]*\)/.exec(style.backgroundImage)![0]);
+      const ink = read(getComputedStyle(el.querySelector('b')!).color);
+      const [hi, lo] = [light(back), light(ink)].sort((a, b) => b - a);
+      return { tint: (el as HTMLElement).dataset.tint ?? 'white', ink, contrast: (hi! + 0.05) / (lo! + 0.05) };
+    });
+  const see = async (tint: string) => {
+    if (tint === 'white') await expect(cell(page, target)).not.toHaveAttribute('data-tint');
+    else await expect(cell(page, target)).toHaveAttribute('data-tint', tint);
+    const { ink, contrast } = await look();
+    expect(contrast, tint).toBeGreaterThanOrEqual(4.5);
+    // Blue or teal, never red.
+    expect(ink[2]!, tint).toBeGreaterThan(ink[0]! + 80);
+  };
+  await see('picked');
+  await cell(page, EMPTY.find((c) => c !== target && row(c) === row(target))!).click();
+  await see('near');
+  await cell(page, PUZZLE.givens.findIndex((v, c) => v === value && apart(c, target))).click();
+  await see('same');
+  await cell(page, PUZZLE.givens.findIndex((v, c) => v && v !== value && apart(c, target))).click();
+  await see('white');
+});
+
 test('notes are written, removed, and cleared by a number in the same row', async ({ page }) => {
   await open(page);
   // Two empty cells that share a row.
