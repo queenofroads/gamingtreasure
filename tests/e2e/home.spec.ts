@@ -48,6 +48,14 @@ test('the FreeCell tile opens FreeCell', async ({ page }) => {
   await expect(page.locator('[data-card]')).toHaveCount(52);
 });
 
+test('the Checkers tile opens Checkers', async ({ page }) => {
+  await page.goto('/');
+  await tiles(page).getByRole('link', { name: /^Checkers/ }).click();
+  await expect(page).toHaveURL((url) => url.pathname.replace(/\/$/, '') === '/checkers');
+  await expect(page.getByRole('heading', { level: 1, name: 'Checkers' })).toBeAttached();
+  await expect(page.locator('[data-card]')).toHaveCount(24);
+});
+
 test('searching finds a game by another name', async ({ page }) => {
   await page.goto('/');
   await search(page).fill('klondike');
