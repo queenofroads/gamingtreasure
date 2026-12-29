@@ -38,3 +38,9 @@
   width: 100%;
   margin-top: 0.9rem;
 }
+@media (max-width: 40rem) {
+  .level {
+    min-width: 6.6rem;
+    padding-left: 0.6rem;
+  }
+}
