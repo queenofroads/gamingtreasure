@@ -3,9 +3,9 @@
 A free website of card, board and puzzle games that open straight in the browser, on a phone or a
 computer. No ads, no download and no account.
 
-**It is not online yet.** So far it has the homepage and one finished game, Solitaire. The other
-11 games are shown on the homepage as "Coming soon". Every page asks search engines to stay away
-until launch.
+**It is not online yet.** So far you can play Solitaire, FreeCell, Crazy Eights, Minesweeper, Sudoku,
+Hangman and Treasure Word. The other games are shown on the homepage as "Coming soon". Every page asks
+search engines to stay away until launch.
 
 Unfinished games, wins and settings are kept on the player's own device. Nothing is sent anywhere,
 and the pages load nothing from other websites.
@@ -82,8 +82,8 @@ Solitaire is the example to follow.
 5. **Page:** add `src/pages/<slug>.astro` with the table, `<TableArt />` for its drawings (`<TableArt cards />`
    for a card game), how to play under a heading with the id `rules`, and a few common questions.
    `src/table/guide.css` styles the text.
-6. **Homepage:** set `ready: true` for the game in `src/games/catalog.ts`. A game that is not one of the
-   first 12 also needs its own entry there and a drawing in `src/art/games.ts`.
+6. **Homepage:** set `ready: true` for the game in `src/games/catalog.ts`. A game that is not listed
+   there yet also needs its own entry there and a drawing in `src/art/games.ts`.
 7. **Browser tests:** add `tests/e2e/<slug>.spec.ts`, and add the game to the accessibility and motion
    checks in `tests/e2e/quality.spec.ts`.
 
