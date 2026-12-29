@@ -1,0 +1,49 @@
+---
+import { GOLD } from '../art/shapes';
+import Table from '../games/checkers/Table';
+import Base from '../layouts/Base.astro';
+import TableArt from '../table/TableArt.astro';
+import '../table/guide.css';
+
+/** A disc seen a little from above: its edge, its face and the ring on top. */
+const disc = (face: string, edge: string, ring: string, lift: number) =>
+  `<circle cy="${5 - lift}" r="26" fill="${edge}"/><circle cy="${-lift}" r="26" fill="${face}"/>` +
+  `<circle cy="${-lift}" r="19" fill="none" stroke="${ring}" stroke-width="2.5" opacity=".85"/>`;
+
+/** A man, and a king: two discs stacked, with a crown. */
+function pieces(name: string, edge: string, ring: string) {
+  // A king's box starts higher, so that its second disc stays inside the square.
+  const symbol = (id: string, top: number, inner: string) =>
+    `<symbol id="${id}" viewBox="-32 ${top} 64 68" overflow="visible">` +
+    `<ellipse cx="4" cy="9" rx="27" ry="25" fill="#06222A" opacity=".35"/>${inner}</symbol>`;
+  const face = `url(#g-${name})`;
+  return (
+    symbol(
+      `checker-${name}`,
+      -32,
+      disc(face, edge, ring, 0) + `<circle r="9" fill="none" stroke="${ring}" stroke-width="2.5" opacity=".65"/>`,
+    ) +
+    symbol(
+      `checker-${name}-king`,
+      -36,
+      disc(face, edge, ring, 0) +
+        disc(face, edge, ring, 8) +
+        `<path d="M-13 1L-16-18L-6-10L0-22L6-10L16-18L13 1Z" fill="${GOLD}" stroke="#8A5706" stroke-width="2" stroke-linejoin="round"/>`,
+    )
+  );
+}
+const PIECES = pieces('night', '#041A1F', '#7FB9AC') + pieces('coral', '#8E2C22', '#FFB9A6');
+---
+
+<Base
+  title="Checkers: play free against a bot | Gaming Treasure"
+  description="Play Checkers free in your browser against a bot. Undo any move and come back later to a saved game. No ads and no sign-up."
+>
+  <TableArt more={PIECES} />
+  <noscript><p class="no-script">Checkers needs JavaScript. Turn it on in your browser to play.</p></noscript>
+  <Table client:load />
+
+  <div class="guide">
+    <h2 id="rules">How to play</h2>
+  </div>
+</Base>

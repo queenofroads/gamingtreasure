@@ -1,0 +1,76 @@
+.checkers {
+  /* What stands above the board on screen: the site's name and the bar. */
+  --above: 8.4rem;
+  --players: 5.3rem;
+  --say: 2rem;
+  --room: calc(100svh - var(--above) - var(--players) - var(--say) - 1.5rem);
+  /* The bar's words line up with the board. */
+  --board-width: calc(8 * var(--square) + 2 * var(--rim));
+}
+.checkers .board {
+  padding: 0.25rem var(--edge) 0.75rem;
+}
+.checkers .players {
+  height: var(--players);
+}
+.checkers .seats {
+  max-width: max(var(--board-width), 24rem);
+  padding: 0;
+}
+.checkers .seats strong {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.man {
+  flex: none;
+  width: 1.25rem;
+  height: 1.33rem;
+  overflow: visible;
+}
+.checkers .say {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--say);
+  margin: 0.55rem 0 0;
+  color: var(--sand);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* The end lies over the last position. */
+.checkers .over {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  align-content: center;
+  border-radius: inherit;
+  background: rgb(9 43 50 / 0.86);
+}
+.checkers .end {
+  flex-direction: column;
+  gap: 0;
+  padding: 0 0.75rem;
+  text-align: center;
+}
+.checkers .chest {
+  width: min(17rem, 4.4 * var(--square));
+}
+.checkers .end p {
+  margin: 0.4rem auto 0.9rem;
+}
+.checkers .end-actions {
+  justify-content: center;
+}
+
+@media (max-width: 40rem) {
+  .checkers {
+    --above: 7.2rem;
+  }
+  .checkers .chest {
+    width: calc(3.6 * var(--square));
+  }
+}
