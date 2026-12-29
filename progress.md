@@ -165,3 +165,4 @@ Four in a Row built on claude/table-four (cba8f48), Opus checker's must-fix and 
 
   19 skipped
   1141 passed (12.3m)
+MAIN at cba8f48 (eleven games) on the owner's yes; preview updated to 1798567764-027e. Left to build: Chinese Checkers, Spades.
