@@ -30,10 +30,8 @@ describe('GAMES', () => {
 
   it('marks a game as ready exactly when it has a page', () => {
     const pages = Object.keys(import.meta.glob('../../src/pages/*.astro')).map((path) => path.split('/').at(-1)!.slice(0, -6));
-    // Chess has its table but not yet its words: part 2 removes this exception and marks it ready.
-    const unfinished = ['chess'];
     expect(GAMES.filter((g) => g.ready).map((g) => g.slug)).toEqual(
-      GAMES.map((g) => g.slug).filter((s) => pages.includes(s) && !unfinished.includes(s)),
+      GAMES.map((g) => g.slug).filter((s) => pages.includes(s)),
     );
   });
 

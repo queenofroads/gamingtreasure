@@ -289,14 +289,14 @@ test.describe('the Thanks page', () => {
   test('links back to the saved game', async ({ page }) => {
     await save(page, 'solitaire');
     // Saved later, but not a game that is ready.
-    await save(page, 'chess');
+    await save(page, 'spades');
     await page.goto('/thanks');
     await expect(main(page).getByRole('link', { name: 'Back to your game' })).toHaveAttribute('href', '/solitaire');
     await expect(main(page).getByRole('link', { name: 'Pick a game' })).toHaveCount(0);
   });
 
   test('offers the games when the only save is of a game that is not ready', async ({ page }) => {
-    await save(page, 'chess');
+    await save(page, 'spades');
     await page.goto('/thanks');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('gt:setting:golden-chest'))).toBe('true');
     await expect(main(page).getByRole('link', { name: 'Pick a game' })).toHaveAttribute('href', '/#games');

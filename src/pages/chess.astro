@@ -4,9 +4,26 @@ import Table from '../games/chess/Table';
 import Base from '../layouts/Base.astro';
 import TableArt from '../table/TableArt.astro';
 import '../table/guide.css';
+
+// A corner of the board, with a king of each colour facing the other.
+const WIDE = 4;
+const SIZE = 72;
+const king = (colour: string, column: number, row: number) =>
+  `<use href="#chess-${colour}-king" x="${column * SIZE + 5}" y="${row * SIZE + 4}" width="62" height="64"/>`;
+const DRAWING =
+  Array.from({ length: WIDE * 2 }, (_, i) => {
+    const column = i % WIDE;
+    const row = Math.floor(i / WIDE);
+    return `<rect x="${column * SIZE}" y="${row * SIZE}" width="${SIZE}" height="${SIZE}" fill="${(column + row) % 2 ? '#1c5e66' : '#f3dfb6'}"/>`;
+  }).join('') +
+  king('white', 0, 1) +
+  king('black', 3, 0);
 ---
 
-<Base title="Chess | Gaming Treasure" description="Play Chess in your browser.">
+<Base
+  title="Chess: play free against the bot or a friend | Gaming Treasure"
+  description="Play Chess free in your browser, against a bot with three levels or with a friend on the same device. Undo any move as you play. No ads and no sign-up."
+>
   <TableArt more={CHESS_PIECES} />
   <noscript><p class="no-script">Chess needs JavaScript. Turn it on in your browser to play.</p></noscript>
   <Table client:load />
@@ -14,6 +31,66 @@ import '../table/guide.css';
   <div class="guide">
     <section class="how" aria-labelledby="rules">
       <h2 id="rules">How to play</h2>
+      <p>Trap the other king so that it cannot escape, and you win. That is checkmate. White goes first.</p>
+      <ul>
+        <li>A king moves one square any way. A queen moves any distance in a straight line or diagonally. A rook moves in straight lines, a bishop diagonally.</li>
+        <li>A knight jumps two squares one way and one square to the side, over anything in between.</li>
+        <li>A pawn moves one square forward, or two from its first square, and captures one square diagonally forward.</li>
+        <li>You may never leave your own king in check.</li>
+        <li>Castling: if neither the king nor the rook has moved, nothing stands between them and the king is not in check, does not cross an attacked square and does not land on one, move the king two squares towards the rook.</li>
+        <li>En passant: a pawn that has just moved two squares past yours can be captured as if it had moved one, but only on your very next turn.</li>
+        <li>A pawn that reaches the far side becomes a queen, rook, bishop or knight, as you choose.</li>
+      </ul>
+      <h3>Moving pieces</h3>
+      <p>
+        Drag a piece where you want it, or tap it and then tap one of the marked squares. Pieces that
+        can move have a thin ring. On a keyboard, use Tab to reach the board, the arrow keys to move
+        around it, Enter or Space to pick up and put down, and Escape to let go.
+      </p>
+    </section>
+
+    <section class="draws" aria-labelledby="draw">
+      <h2 id="draw">When it's a draw</h2>
+      <svg viewBox={`0 0 ${WIDE * SIZE} ${2 * SIZE}`} aria-hidden="true" set:html={DRAWING} />
+      <p>
+        The game is a draw when a player has no move but is not in check, when the same position comes up
+        three times, when fifty moves each go by with no capture and no pawn moved, or when neither side
+        has enough pieces left to checkmate.
+      </p>
+    </section>
+
+    <section class="questions" aria-labelledby="questions">
+      <h2 id="questions">Questions</h2>
+      <div>
+        <h3>Is it free?</h3>
+        <p>Yes. There are no ads, nothing to download and no account to make.</p>
+      </div>
+      <div>
+        <h3>Can two of us play?</h3>
+        <p>
+          Yes, on the same device. Choose two people in Settings, then start a new game and pass the
+          device over after each turn.
+        </p>
+      </div>
+      <div>
+        <h3>Is my game saved?</h3>
+        <p>
+          Yes, after every move, in this browser on this device. Come back later and it will be waiting.
+          It will not follow you to another device, and clearing your browser's data or using a private
+          window means it won't be kept.
+        </p>
+      </div>
     </section>
   </div>
 </Base>
+
+<style>
+  .draws svg {
+    display: block;
+    width: 100%;
+    max-width: 18rem;
+    margin-bottom: 1.1rem;
+    border: 5px solid #f6e7c8;
+    border-radius: 8px;
+  }
+</style>

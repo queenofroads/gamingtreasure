@@ -926,6 +926,29 @@ test('the end leaves the last position in view', async ({ page, isMobile }) => {
   await expect(button(page, 'Play again')).toBeInViewport({ ratio: 1 });
 });
 
+test('the page says how to play, when it is a draw and answers the questions', async ({ page }) => {
+  await page.goto('/chess');
+  await expect(page).toHaveTitle('Chess: play free against the bot or a friend | Gaming Treasure');
+  await expect(page.locator('meta[name=description]')).toHaveAttribute(
+    'content',
+    'Play Chess free in your browser, against a bot with three levels or with a friend on the same device. Undo any move as you play. No ads and no sign-up.',
+  );
+  const guide = page.locator('.guide');
+  await expect(guide.locator('h2')).toHaveText(['How to play', "When it's a draw", 'Questions']);
+  await expect(guide.locator('h3')).toHaveText(['Moving pieces', 'Is it free?', 'Can two of us play?', 'Is my game saved?']);
+  await expect(guide.locator('li')).toHaveCount(7);
+  await expect(guide).toContainText('Trap the other king so that it cannot escape, and you win. That is checkmate. White goes first.');
+  await expect(guide).toContainText('A knight jumps two squares one way and one square to the side, over anything in between.');
+  await expect(guide).toContainText('does not cross an attacked square and does not land on one, move the king two squares towards the rook.');
+  await expect(guide).toContainText('can be captured as if it had moved one, but only on your very next turn.');
+  await expect(guide).toContainText('fifty moves each go by with no capture and no pawn moved, or when neither side has enough pieces left to checkmate.');
+  await expect(guide).toContainText('Choose two people in Settings, then start a new game and pass the device over after each turn.');
+  await expect(guide.locator('svg use')).toHaveCount(2);
+  await expect(guide.locator('svg use').first()).toHaveAttribute('href', '#chess-white-king');
+  await expect(guide.locator('svg use').last()).toHaveAttribute('href', '#chess-black-king');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
 for (const [width, height] of [[1024, 768], [1112, 700]] as const) {
   test(`on a ${width} by ${height} screen the end is in view beside the board`, async ({ page, isMobile }) => {
     test.skip(isMobile, 'a desktop or tablet size');

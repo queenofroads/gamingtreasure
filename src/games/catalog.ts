@@ -71,7 +71,7 @@ export const GAMES: GameInfo[] = [
     players: 'Bot or same device',
     aliases: [],
     blurb: 'Corner the king.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'four-in-a-row',
