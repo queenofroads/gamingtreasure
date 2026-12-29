@@ -5,7 +5,7 @@ const slugs = (query: string, category: Parameters<typeof searchGames>[1]) =>
   searchGames(query, category).map((g) => g.slug);
 
 describe('GAMES', () => {
-  it('lists the 12 games in the order of the design, with their type and players', () => {
+  it('lists the 13 games in the order of the design, with their type and players', () => {
     expect(GAMES.map((g) => [g.slug, g.name, g.category, g.players])).toEqual([
       ['solitaire', 'Solitaire', 'cards', '1 player'],
       ['freecell', 'FreeCell', 'cards', '1 player'],
@@ -13,6 +13,7 @@ describe('GAMES', () => {
       ['hearts', 'Hearts', 'cards', 'You + 3 bots'],
       ['crazy-eights', 'Crazy Eights', 'cards', 'You + 1 to 3 bots'],
       ['checkers', 'Checkers', 'board', 'Bot or same device'],
+      ['chinese-checkers', 'Chinese Checkers', 'board', 'Bots or same device'],
       ['chess', 'Chess', 'board', 'Bot or same device'],
       ['four-in-a-row', 'Four in a Row', 'board', 'Bot or same device'],
       ['minesweeper', 'Minesweeper', 'puzzles', '1 player'],
@@ -22,9 +23,9 @@ describe('GAMES', () => {
     ]);
   });
 
-  it('has 12 unique slugs', () => {
-    expect(GAMES).toHaveLength(12);
-    expect(new Set(GAMES.map((g) => g.slug)).size).toBe(12);
+  it('has 13 unique slugs', () => {
+    expect(GAMES).toHaveLength(13);
+    expect(new Set(GAMES.map((g) => g.slug)).size).toBe(13);
   });
 
   it('marks only Solitaire as ready', () => {
@@ -51,7 +52,7 @@ describe('searchGames', () => {
   });
 
   it('filters by category', () => {
-    expect(slugs('', 'board')).toEqual(['checkers', 'chess', 'four-in-a-row']);
+    expect(slugs('', 'board')).toEqual(['checkers', 'chinese-checkers', 'chess', 'four-in-a-row']);
   });
 
   it('applies the query and the category together', () => {
