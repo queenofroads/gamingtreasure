@@ -192,16 +192,20 @@ export default function Table() {
     focusNext.current = null;
   }, [state]);
 
-  /** Keeps the choice of suit over its card, but on the board. */
+  /**
+   * Keeps the choice of suit over its card, but on the board. It goes by where the card rests,
+   * as the card may still be on its way there.
+   */
   function placeSuits() {
     const box = board.current?.querySelector<HTMLElement>('.suits');
     if (!box) return;
-    const card = box.parentElement!.getBoundingClientRect();
-    const all = board.current!.getBoundingClientRect();
-    const middle = card.left + (card.width - box.offsetWidth) / 2;
-    const left = Math.max(all.left + 7, Math.min(middle, all.right - 7 - box.offsetWidth));
-    box.style.left = `${left - card.left}px`;
-    box.style.setProperty('--point', `${card.left + card.width / 2 - left}px`);
+    const card = box.parentElement!;
+    let x = 0;
+    for (let part = card; part !== board.current; part = part.offsetParent as HTMLElement) x += part.offsetLeft;
+    const middle = x + (card.offsetWidth - box.offsetWidth) / 2;
+    const left = Math.max(7, Math.min(middle, board.current!.clientWidth - 7 - box.offsetWidth));
+    box.style.left = `${left - x}px`;
+    box.style.setProperty('--point', `${x + card.offsetWidth / 2 - left}px`);
   }
 
   useLayoutEffect(() => {
