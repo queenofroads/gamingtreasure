@@ -135,4 +135,23 @@ const choices = [
     font-size: 0.9375rem;
     text-align: center;
   }
+  /* On a phone the heading needs the width, and the whole popup should fit the screen. */
+  @media (max-width: 26rem) {
+    .popup .dialog-body {
+      padding: 1.25rem;
+    }
+    form {
+      margin: -0.75rem -0.75rem 0 0;
+    }
+    .who {
+      gap: 0.7rem;
+    }
+    img {
+      width: 56px;
+      height: 56px;
+    }
+    .dialog-body > .who h2 {
+      font-size: 1.25rem;
+    }
+  }
 </style>
