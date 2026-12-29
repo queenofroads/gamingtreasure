@@ -282,12 +282,32 @@ test('a branching jump can be dragged one landing at a time', async ({ page, isM
   await expect(said(page)).toContainText('You captured 2 pieces, g3 to c7.');
 });
 
+test('letters lie under the pieces, and no corner mark is drawn where a letter is', async ({ page }) => {
+  // The bot's last move left a corner of the board marked.
+  await open(page, played('c3-b4 f6-g5 b4-a5 g5-h4'));
+  const under = await grid(page)
+    .locator('.rank, .file')
+    .evaluateAll((all) =>
+      all.every((letter) => {
+        const piece = letter.parentElement!.querySelector('.piece');
+        return getComputedStyle(letter).zIndex === 'auto' && (!piece || !!(letter.compareDocumentPosition(piece) & 4));
+      }),
+    );
+  expect(under).toBe(true);
+  const marks = (name: string) =>
+    at(page, name).evaluate((el) => getComputedStyle(el, '::before').backgroundImage.split('rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 0px').length - 1);
+  // h4 has neither letter; a1 has both, so one corner and its two strokes are left out at each.
+  expect(await marks('h4')).toBe(0);
+  await at(page, 'h4').evaluate((el) => el.parentElement!.parentElement!.querySelector('[data-square="56"]')!.setAttribute('data-last', 'true'));
+  expect(await marks('a1')).toBe(4);
+});
+
 test('a man that reaches the far row is crowned', async ({ page, isMobile }) => {
   await open(page, played(CROWN));
   await tap(page, 'c7', isMobile);
   await tap(page, 'd8', isMobile);
   await expect(at(page, 'd8')).toHaveAccessibleName(/^d8, your king/);
-  await expect(said(page)).toContainText('You moved c7 to d8 and was crowned.');
+  await expect(said(page)).toContainText('You moved c7 to d8 and were crowned.');
   await expect(at(page, 'd8').locator('use')).toHaveAttribute('href', '#checker-night-king');
 });
 

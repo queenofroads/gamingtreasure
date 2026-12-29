@@ -62,7 +62,6 @@
 .rank,
 .file {
   position: absolute;
-  z-index: 1;
   font: 700 max(10px, var(--square) * 0.17) / 1 var(--body);
   text-shadow: 0 0 2px var(--ground), 0 0 3px var(--ground);
   pointer-events: none;
@@ -111,20 +110,28 @@
   pointer-events: none;
 }
 .square[data-last]::before {
-  --across: calc(var(--square) * 0.22) 3px no-repeat linear-gradient(var(--mark) 0 0);
-  --down: 3px calc(var(--square) * 0.22) no-repeat linear-gradient(var(--mark) 0 0);
+  /* A corner that holds a letter or number is left unmarked. */
+  --top-left: var(--mark);
+  --bottom-right: var(--mark);
+  --length: calc(var(--square) * 0.22);
   /* In from the edges, or they would run into the squares beside. */
   --in: 3px;
   background:
-    left var(--in) top var(--in) / var(--across),
-    right var(--in) top var(--in) / var(--across),
-    left var(--in) bottom var(--in) / var(--across),
-    right var(--in) bottom var(--in) / var(--across),
-    left var(--in) top var(--in) / var(--down),
-    right var(--in) top var(--in) / var(--down),
-    left var(--in) bottom var(--in) / var(--down),
-    right var(--in) bottom var(--in) / var(--down),
+    left var(--in) top var(--in) / var(--length) 3px no-repeat linear-gradient(var(--top-left) 0 0),
+    right var(--in) top var(--in) / var(--length) 3px no-repeat linear-gradient(var(--mark) 0 0),
+    left var(--in) bottom var(--in) / var(--length) 3px no-repeat linear-gradient(var(--mark) 0 0),
+    right var(--in) bottom var(--in) / var(--length) 3px no-repeat linear-gradient(var(--bottom-right) 0 0),
+    left var(--in) top var(--in) / 3px var(--length) no-repeat linear-gradient(var(--top-left) 0 0),
+    right var(--in) top var(--in) / 3px var(--length) no-repeat linear-gradient(var(--mark) 0 0),
+    left var(--in) bottom var(--in) / 3px var(--length) no-repeat linear-gradient(var(--mark) 0 0),
+    right var(--in) bottom var(--in) / 3px var(--length) no-repeat linear-gradient(var(--bottom-right) 0 0),
     rgb(246 231 200 / 0.26);
+}
+.square[data-last]:has(.rank)::before {
+  --top-left: transparent;
+}
+.square[data-last]:has(.file)::before {
+  --bottom-right: transparent;
 }
 .square[data-last]:not([data-dark])::before {
   background-color: rgb(183 140 70 / 0.34);

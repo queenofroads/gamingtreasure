@@ -67,7 +67,7 @@ function describe(before: State, move: CheckersMove, after: State): string {
     ? `captured ${taken} ${taken === 1 ? 'piece' : 'pieces'}, ${from} to ${squareName(to)}`
     : `moved ${from} to ${squareName(to)}`;
   const crowned = before.board[move.from] === before.toMove && after.board[to] !== before.toMove;
-  return `${who} ${did}${crowned ? ' and was crowned' : ''}.`;
+  return `${who} ${did}${crowned ? (who === 'You' ? ' and were crowned' : ' and was crowned') : ''}.`;
 }
 
 export default function Table() {
