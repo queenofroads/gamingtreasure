@@ -29,7 +29,7 @@ const FINISH_STEP = 75;
 /** How long a refusal stays under the board. */
 const WORDS_STAY = 4000;
 const NOT_IN_ORDER = 'Those cards are not in order.';
-const NO_MOVES = 'No moves left. Undo a few, or start a new game.';
+const NO_MOVES = 'No moves left. Undo or start again.';
 
 type Selection = { from: Pile; count: number };
 

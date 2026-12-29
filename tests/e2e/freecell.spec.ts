@@ -352,17 +352,24 @@ test('a position with no moves says so, and Undo still works', async ({ page }) 
   const before = nearlyStuck();
   expect(hasLegalMove(before)).toBe(true);
   await openAt(page, before);
-  const notice = page.getByText('No moves left. Undo a few, or start a new game.', { exact: true });
+  const notice = page.getByText('No moves left. Undo or start again.', { exact: true });
   await expect(notice).toHaveCount(0);
   await tap(cardIn(page, 'H3'));
   await slot(page, 'cell-3').click();
   await expect(notice).toBeVisible();
   await expect(page.getByRole('status')).toContainText('No moves left.');
+  // It fits the line kept for it, so the page below does not move.
+  const lines = await notice.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+  expect(lines).toBe(1);
   await settled(page);
   const last = (await pile(page, 'tableau-0').locator('[data-card]').last().boundingBox())!;
   const said = (await notice.boundingBox())!;
   expect(said.y).toBeGreaterThan(last.y + last.height);
-  // All of it in the window, though it may take two lines.
+  // All of it in the window.
   expect(said.y + said.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   expect(Math.abs(said.x + said.width / 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(1);
   await button(page, 'Undo').click();
@@ -376,7 +383,7 @@ test('a saved position with no moves says so as it opens', async ({ page }) => {
   expect(isFreeCellState(stuck)).toBe(true);
   expect(hasLegalMove(stuck)).toBe(false);
   await openAt(page, stuck);
-  await expect(page.getByText('No moves left. Undo a few, or start a new game.')).toBeVisible();
+  await expect(page.getByText('No moves left. Undo or start again.')).toBeVisible();
 });
 
 test('the game can be played with the keyboard alone', async ({ page }) => {
