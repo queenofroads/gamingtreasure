@@ -161,3 +161,7 @@ Chess and Checkers, minor, open: (1) sideways phones: the end panel can be partl
 Next: join to games-base/main on the owner's yes, then Four in a Row.
 MAIN pushed at the owner's request: 9f9e3fa (ten games). Full e2e on it: 1054 passed, 14 skipped, 0 failed. games-base and games-join still at 62d8e39: start new work from main. Preview not republished.
 Sideways-phone end panel fixed (d02203b, src/table/End.tsx), full e2e 1054 passed, 14 skipped, 0 failed. On main; preview updated to 1798555091-6940. Next: Four in a Row.
+Four in a Row built on claude/table-four (cba8f48), Opus checker's must-fix and double-click fault fixed. Full e2e: see result below. Eleven games when joined; waiting for the owner's yes for main. Minor open: end partly off screen at 568x320 and on an upright tablet; two screenfuls sideways.
+
+  19 skipped
+  1141 passed (12.3m)
