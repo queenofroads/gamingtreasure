@@ -530,7 +530,8 @@ test('Settings offers who plays, how the bot plays and your colour', async ({ pa
   await expect(dialog(page)).toContainText('Who plays, and your colour, start with your next game.');
   await expect(dialog(page)).toContainText("This counts from the bot's next turn.");
   await radio(page, 'Two people on this device').check();
-  await expect(dialog(page).locator('legend')).toHaveText(['Who plays', 'The bot plays']);
+  await expect(dialog(page).locator('legend')).toHaveText(['Who plays']);
+  await expect(dialog(page)).not.toContainText("the bot's next turn");
 });
 
 test('the level chosen is the one the bot is asked for, from its next turn', async ({ page }) => {
@@ -701,15 +702,21 @@ for (const [width, height] of [[1024, 768], [1112, 700]] as const) {
   });
 }
 
-test('on a phone held sideways the squares stay big enough to tap, and the end stands beside them', async ({ page, isMobile }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
-  await open(page, played(NEARLY_WON));
-  expect((await at(page, 'a1').boundingBox())!.width).toBeGreaterThanOrEqual(42);
-  await tap(page, 'b6', isMobile);
-  await tap(page, 'f6', isMobile);
-  await heading(page, 'You won!').waitFor();
-  const board = (await grid(page).boundingBox())!;
-  const end = (await page.locator('.end').boundingBox())!;
-  expect(end.x).toBeGreaterThanOrEqual(board.x + board.width);
-  expect(end.x + end.width).toBeLessThanOrEqual(844);
-});
+for (const [width, height] of [[667, 375], [740, 360], [844, 390]] as const) {
+  test(`on a phone held sideways, ${width} by ${height}, squares can be tapped and the end is in view beside them`, async ({ page, isMobile }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, played(NEARLY_WON));
+    expect((await at(page, 'a1').boundingBox())!.width).toBeGreaterThanOrEqual(42);
+    await tap(page, 'b6', isMobile);
+    await grid(page).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await tap(page, 'f6', isMobile);
+    await heading(page, 'You won!').waitFor();
+    const board = (await grid(page).boundingBox())!;
+    const end = (await page.locator('.end').boundingBox())!;
+    expect(end.x).toBeGreaterThanOrEqual(board.x + board.width);
+    expect(end.x + end.width).toBeLessThanOrEqual(width);
+    await expect(page.locator('.end h2')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.end p')).toBeInViewport({ ratio: 1 });
+    for (const name of ['Play again', 'Try another']) await expect(page.locator('.end').getByText(name)).toBeInViewport({ ratio: 1 });
+  });
+}

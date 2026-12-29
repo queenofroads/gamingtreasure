@@ -120,27 +120,29 @@ function Settings() {
           { value: 'people', label: 'Two people on this device', note: 'Take turns and pass the device over' },
         ]}
       />
-      <Choice
-        legend="The bot plays"
-        value={level}
-        onChange={setLevel}
-        options={[
-          { value: 'easy', label: 'Easy', note: 'Makes mistakes' },
-          { value: 'normal', label: 'Normal', note: 'A fair match' },
-          { value: 'hard', label: 'Hard', note: 'Thinks further ahead' },
-        ]}
-      />
-      <p>This counts from the bot's next turn.</p>
       {players === 'bots' && (
-        <Choice
-          legend="You play"
-          value={side}
-          onChange={setSide}
-          options={[
-            { value: 'dark', label: 'Dark, and you start', note: '' },
-            { value: 'light', label: 'Coral, and the bot starts', note: '' },
-          ]}
-        />
+        <>
+          <Choice
+            legend="The bot plays"
+            value={level}
+            onChange={setLevel}
+            options={[
+              { value: 'easy', label: 'Easy', note: 'Makes mistakes' },
+              { value: 'normal', label: 'Normal', note: 'A fair match' },
+              { value: 'hard', label: 'Hard', note: 'Thinks further ahead' },
+            ]}
+          />
+          <p>This counts from the bot's next turn.</p>
+          <Choice
+            legend="You play"
+            value={side}
+            onChange={setSide}
+            options={[
+              { value: 'dark', label: 'Dark, and you start', note: '' },
+              { value: 'light', label: 'Coral, and the bot starts', note: '' },
+            ]}
+          />
+        </>
       )}
       <p>Who plays, and your colour, start with your next game.</p>
     </>

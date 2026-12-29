@@ -88,7 +88,7 @@
  * where the board is bound by the height and would push the end out of sight.
  */
 @media (orientation: landscape) {
-  @container (min-width: 50rem) {
+  @container (min-width: 38rem) {
     .checkers .over {
       position: absolute;
       top: 50%;
@@ -115,6 +115,29 @@
     .checkers .end p {
       margin: 0.6rem auto 1rem;
       font-size: 1rem;
+    }
+  }
+}
+/* A phone lying on its side: all of the end fits the height of the screen. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  @container (min-width: 38rem) {
+    .checkers .over {
+      left: calc(100% + 0.75rem);
+      width: min(17rem, (100cqw - var(--board-width)) / 2 - 1rem);
+    }
+    .checkers .chest {
+      width: 5rem;
+    }
+    .checkers .end h2 {
+      font-size: 1.35rem;
+    }
+    .checkers .end p {
+      margin: 0.3rem auto 0.5rem;
+      font-size: 0.875rem;
+    }
+    .checkers .end-actions {
+      gap: 0.5rem;
+      margin-top: 0;
     }
   }
 }
