@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useBots } from '../../table/bots';
+import Choice, { readChoice, useChoice } from '../../table/Choice';
 import End from '../../table/End';
 import Frame from '../../table/Frame';
 import { withPeople, type WithPeople } from '../../table/people';
@@ -24,6 +25,12 @@ import './table.css';
 
 const { engine, isState, takeBack } = withPeople({ engine: checkers, isState: isCheckersState, takeBack: takeBackCheckers });
 type State = WithPeople<CheckersState>;
+const PLAYERS = ['checkers:players', ['bots', 'people'], 'bots'] as const;
+const LEVEL = ['checkers:level', ['easy', 'normal', 'hard'], 'normal'] as const;
+/** The person's colour against the bot. Dark starts, so with 'light' the bot does. */
+const SIDE = ['checkers:side', ['dark', 'light'], 'dark'] as const;
+const NAMES = { d: 'Dark', l: 'Coral' };
+
 const isBot = (seat: number, s: State) => !s.people && seat > 0;
 /** Milliseconds that a word about the last tap stays. */
 const SAY_FOR = 4000;
@@ -37,6 +44,13 @@ interface Pick {
 
 const sideOf = (s: State, seat: number): Side => (seat === s.dark ? 'd' : 'l');
 const drawingOf = (side: Side, king = false) => `#checker-${side === 'd' ? 'night' : 'coral'}${king ? '-king' : ''}`;
+
+/** For a game that is over. */
+function headingOf(s: State): string {
+  const [winner] = engine.outcome(s)!.winners;
+  if (winner === undefined) return RESULTS.draw;
+  return s.people ? `${NAMES[sideOf(s, winner)]} won!` : RESULTS[winner === 0 ? 'won' : 'lost'];
+}
 
 /** What the person can do in this position, with this much picked. */
 function choices(s: State, pick: Pick | null) {
@@ -58,8 +72,10 @@ function choices(s: State, pick: Pick | null) {
 }
 
 function describe(before: State, move: CheckersMove, after: State): string {
-  if (engine.result(after) !== 'playing') return '';
-  const who = isBot(engine.turn(before), before) ? 'Bot' : 'You';
+  const over = engine.result(after) !== 'playing';
+  // How a game against the bot ended is said for it. One between people is not counted, so say it here.
+  if (over && !after.people) return '';
+  const who = before.people ? NAMES[before.toMove] : isBot(engine.turn(before), before) ? 'Bot' : 'You';
   const from = squareName(move.from);
   const to = move.path.at(-1)!;
   const taken = captured(move).length;
@@ -67,7 +83,51 @@ function describe(before: State, move: CheckersMove, after: State): string {
     ? `captured ${taken} ${taken === 1 ? 'piece' : 'pieces'}, ${from} to ${squareName(to)}`
     : `moved ${from} to ${squareName(to)}`;
   const crowned = before.board[move.from] === before.toMove && after.board[to] !== before.toMove;
-  return `${who} ${did}${crowned ? (who === 'You' ? ' and were crowned' : ' and was crowned') : ''}.`;
+  const crown = crowned ? ` and ${who === 'You' ? 'were' : 'was'} crowned` : '';
+  return `${who} ${did}${crown}.${over ? ` ${headingOf(after)}` : ''}`;
+}
+
+/** Made afresh each time the dialog opens. */
+function Settings() {
+  const [players, setPlayers] = useChoice(...PLAYERS);
+  const [level, setLevel] = useChoice(...LEVEL);
+  const [side, setSide] = useChoice(...SIDE);
+  return (
+    <>
+      <Choice
+        legend="Who plays"
+        value={players}
+        onChange={setPlayers}
+        options={[
+          { value: 'bots', label: 'Against the bot', note: '' },
+          { value: 'people', label: 'Two people on this device', note: 'Take turns and pass the device over' },
+        ]}
+      />
+      <Choice
+        legend="The bot plays"
+        value={level}
+        onChange={setLevel}
+        options={[
+          { value: 'easy', label: 'Easy', note: 'Makes mistakes' },
+          { value: 'normal', label: 'Normal', note: 'A fair match' },
+          { value: 'hard', label: 'Hard', note: 'Thinks further ahead' },
+        ]}
+      />
+      <p>This counts from the bot's next turn.</p>
+      {players === 'bots' && (
+        <Choice
+          legend="You play"
+          value={side}
+          onChange={setSide}
+          options={[
+            { value: 'dark', label: 'Dark, and you start', note: '' },
+            { value: 'light', label: 'Coral, and the bot starts', note: '' },
+          ]}
+        />
+      )}
+      <p>Who plays, and your colour, start with your next game.</p>
+    </>
+  );
 }
 
 export default function Table() {
@@ -84,7 +144,11 @@ export default function Table() {
     engine,
     isState,
     takeBack,
-    options: () => ({ first: 0, people: false }),
+    options: () => {
+      const people = readChoice(...PLAYERS) === 'people';
+      // `first` is the seat with the dark pieces.
+      return { first: !people && readChoice(...SIDE) === 'light' ? 1 : 0, people };
+    },
     started: (s) => s.moves.length > (s.people ? 0 : s.dark),
     describe,
     counts: (s) => !s.people,
@@ -100,6 +164,7 @@ export default function Table() {
     isBot,
     viewFor,
     chooseMove,
+    level: () => readChoice(...LEVEL),
     worker: () => new Worker(new URL('./bot.worker.ts', import.meta.url), { type: 'module' }),
   });
   const { state, result } = game;
@@ -152,17 +217,20 @@ export default function Table() {
     else if (movable.has(square)) pick({ from: square, steps: [] });
     else if (now.board[square]!.toLowerCase() === now.toMove && !(chosen?.steps.length && square === chosen.from)) {
       const mustCapture = legal.some((m) => captured(m).length);
-      tell(mustCapture ? 'You have to capture. The marked pieces can.' : "That piece can't move now.");
+      const who = now.people ? `${NAMES[now.toMove]} has` : 'You have';
+      tell(mustCapture ? `${who} to capture. The marked pieces can.` : "That piece can't move now.");
     }
   }
 
   const { movable, at, targets } = state ? choices(state, drawnPick) : { movable: new Set<number>(), at: null, targets: new Set<number>() };
   const men = useMemo(() => (state ? piecesOf(state) : []), [state]);
   const mine = state ? sideOf(state, 0) : 'd';
+  const owner = (side: Side) =>
+    state!.people ? NAMES[side].toLowerCase() : side === mine ? 'your' : "bot's";
   const pieces = men.map(({ id, square, king, side }) => ({
     id,
     square: square === drawnPick?.from ? at! : square,
-    name: `${side === mine ? 'your' : "bot's"} ${king ? 'king' : 'piece'}`,
+    name: `${owner(side)} ${king ? 'king' : 'piece'}`,
     drawing: (
       <svg>
         <use href={drawingOf(side, king)} />
@@ -171,7 +239,7 @@ export default function Table() {
   }));
 
   return (
-    <Frame title="Checkers" class="checkers" game={game}>
+    <Frame title="Checkers" class="checkers" game={game} settings={<Settings />}>
       <div class="board" ref={wrap}>
         <div class="players">
           {state && (
@@ -182,7 +250,7 @@ export default function Table() {
                     <svg class="man" aria-hidden="true">
                       <use href={drawingOf(sideOf(state, seat))} />
                     </svg>
-                    {seat ? 'Bot' : 'You'}
+                    {state.people ? NAMES[sideOf(state, seat)] : seat ? 'Bot' : 'You'}
                   </>
                 ),
                 line: `${men.filter((m) => m.side === sideOf(state, seat)).length} left`,
@@ -195,7 +263,8 @@ export default function Table() {
 
         <SquareBoard
           label="Checkers board"
-          flipped={state?.dark === 1}
+          // Two people share the screen, so it never turns for them.
+          flipped={!!state && !state.people && state.dark === 1}
           pieces={pieces}
           selected={at}
           targets={targets}
@@ -208,8 +277,8 @@ export default function Table() {
           {state && result !== 'playing' && (
             <div class="over">
               <End
-                result={result}
-                heading={RESULTS[result]}
+                result={state.people && result === 'lost' ? 'won' : result}
+                heading={headingOf(state)}
                 stats={game.stats}
                 onAgain={() => {
                   focusBoard.current = true;

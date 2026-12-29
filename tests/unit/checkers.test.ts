@@ -357,6 +357,10 @@ describe('bot', { timeout: 60_000 }, () => {
     expect(openings.size).toBeGreaterThan(1);
   });
 
+  it.each(LEVELS)('two seats at %s finish a whole game', (level) => {
+    expect(checkers.outcome(botGame([level, level], 1, 0))).not.toBeNull();
+  }, 120_000);
+
   it('finishes many full games legally', () => {
     for (let seed = 1; seed <= 40; seed++) {
       botGame([LEVELS[seed % 2]!, LEVELS[(seed >> 1) % 2]!], seed, (seed % 2) as Seat);

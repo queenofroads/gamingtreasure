@@ -57,7 +57,7 @@ const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
 
 /** Stored before the first visit only, so a reload meets whatever the game left. */
-const seed = (page: Page, data: CheckersState) =>
+const seed = (page: Page, data: CheckersState & { people?: boolean }) =>
   page.addInitScript(
     ([key, value]) => {
       if (sessionStorage.getItem('seeded')) return;
@@ -73,7 +73,7 @@ const fixBot = (page: Page) =>
     crypto.getRandomValues = ((array: Uint32Array) => array.fill(12345)) as typeof crypto.getRandomValues;
   });
 
-async function open(page: Page, state?: CheckersState) {
+async function open(page: Page, state?: CheckersState & { people?: boolean }) {
   await fixBot(page);
   if (state) await seed(page, state);
   await page.goto('/checkers');
@@ -497,3 +497,117 @@ for (const motion of ['reduce', 'no-preference'] as const) {
     } else expect(moved).toBeGreaterThan(0);
   });
 }
+
+const PLAYERS = 'gt:setting:checkers:players';
+const LEVEL = 'gt:setting:checkers:level';
+const SIDE = 'gt:setting:checkers:side';
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Settings' });
+const radio = (page: Page, name: string) => dialog(page).getByRole('radio', { name });
+const choose = async (page: Page, ...names: (string | RegExp)[]) => {
+  await button(page, 'Settings').click();
+  for (const name of names) await dialog(page).getByRole('radio', { name }).check();
+  await button(page, 'Done').click();
+};
+const newGame = async (page: Page) => {
+  await button(page, 'New game').click();
+  const sure = button(page, 'Start a new one');
+  if (await sure.isVisible()) await sure.click();
+};
+
+test('Settings offers who plays, how the bot plays and your colour', async ({ page }) => {
+  await open(page);
+  await button(page, 'Settings').click();
+  await expect(dialog(page).getByRole('group')).toHaveCount(3);
+  await expect(dialog(page).locator('legend')).toHaveText(['Who plays', 'The bot plays', 'You play']);
+  await expect(radio(page, 'Against the bot')).toBeChecked();
+  await expect(radio(page, 'Two people on this device Take turns and pass the device over')).not.toBeChecked();
+  await expect(radio(page, 'Easy Makes mistakes')).not.toBeChecked();
+  await expect(radio(page, 'Normal A fair match')).toBeChecked();
+  await expect(radio(page, 'Hard Thinks further ahead')).not.toBeChecked();
+  await expect(radio(page, 'Dark, and you start')).toBeChecked();
+  await expect(dialog(page)).toContainText('Who plays, and your colour, start with your next game.');
+  await expect(dialog(page)).toContainText("This counts from the bot's next turn.");
+  await radio(page, 'Two people on this device').check();
+  await expect(dialog(page).locator('legend')).toHaveText(['Who plays', 'The bot plays']);
+});
+
+test('the level chosen is the one the bot is asked for, from its next turn', async ({ page }) => {
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    (window as any).levels = [];
+    Worker.prototype.postMessage = function (this: Worker, message: any) {
+      (window as any).levels.push(message.level);
+      return post.call(this, message);
+    } as typeof post;
+  });
+  await open(page);
+  const levels = () => page.evaluate(() => (window as any).levels as string[]);
+  await at(page, 'c3').click();
+  await at(page, 'd4').click();
+  await myTurn(page);
+  await choose(page, /^Hard/);
+  expect(await stored(page, LEVEL)).toBe('hard');
+  const before = await turns(page);
+  const name = (await marked(page, 'can move'))[0]!;
+  await at(page, name).click();
+  await at(page, (await marked(page, 'can go here'))[0]!).click();
+  await expect.poll(levels).toEqual(['normal', 'hard']);
+  expect(await turns(page)).toBeGreaterThan(before);
+});
+
+test('with coral the board is turned, the bot starts, and only a new game changes sides', async ({ page }) => {
+  await open(page);
+  await choose(page, 'Coral, and the bot starts');
+  expect(await stored(page, SIDE)).toBe('light');
+  // The game on the table keeps its side.
+  await expect(at(page, 'c3')).toHaveAccessibleName('c3, your piece, can move');
+  await newGame(page);
+  await expect(at(page, 'h8')).toBeVisible();
+  await myTurn(page);
+  expect((await stored(page, SAVE))?.data.dark ?? 1).toBe(1);
+  await expect(seats(page).nth(0)).toContainText('You12 left');
+  await expect(seats(page).nth(0).locator('use')).toHaveAttribute('href', '#checker-coral');
+  const y = async (name: string) => (await at(page, name).boundingBox())!.y;
+  expect(await y('b6')).toBeGreaterThan(await y('c3'));
+  await expect(at(page, 'b6')).toHaveAccessibleName(/^b6, your piece/);
+  // Nothing of the bot's opening can be taken back.
+  await expect(button(page, 'Undo')).toBeDisabled();
+});
+
+test('two people play both sides, every word names the colour and nothing is counted', async ({ page }) => {
+  await open(page);
+  await choose(page, /^Two people/, 'Against the bot', /^Two people/);
+  expect(await stored(page, PLAYERS)).toBe('people');
+  await newGame(page);
+  await expect(seats(page).nth(0)).toContainText('Dark12 left');
+  await expect(seats(page).nth(1)).toContainText('Coral12 left');
+  await expect(at(page, 'c3')).toHaveAccessibleName('c3, dark piece, can move');
+  await at(page, 'c3').click();
+  await at(page, 'd4').click();
+  await expect(said(page)).toHaveText('Dark moved c3 to d4.');
+  await expect(seats(page).nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect(at(page, 'f6')).toHaveAccessibleName('f6, coral piece, can move');
+  await page.waitForTimeout(LATE);
+  expect(await turns(page)).toBe(1);
+  await at(page, 'f6').click();
+  await at(page, 'e5').click();
+  await expect(said(page)).toHaveText('Coral moved f6 to e5.');
+  // The board has not turned.
+  expect((await at(page, 'a1').boundingBox())!.x).toBeLessThan((await at(page, 'h1').boundingBox())!.x);
+  await at(page, 'a3').click();
+  await expect(page.locator('.say')).toHaveText('Dark has to capture. The marked pieces can.');
+  // One Undo takes back one turn.
+  await button(page, 'Undo').click();
+  expect(await turns(page)).toBe(1);
+  await newGame(page);
+  expect(await stored(page, STATS)).toBeNull();
+});
+
+test('a game keeps its people and its side when the settings change, and after a reload', async ({ page }) => {
+  await open(page, { ...played(FORCED), people: true });
+  await choose(page, 'Against the bot', 'Coral, and the bot starts');
+  await page.reload();
+  await expect(seats(page).nth(0)).toContainText('Dark12 left');
+  await expect(at(page, 'd4')).toHaveAccessibleName('d4, dark piece, can move');
+  expect((await at(page, 'a1').boundingBox())!.x).toBeLessThan((await at(page, 'h1').boundingBox())!.x);
+});
