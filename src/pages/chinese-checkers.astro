@@ -1,0 +1,91 @@
+---
+import { CHINESE_PIECES } from '../art/chineseCheckers';
+import Table from '../games/chinese-checkers/Table';
+import Base from '../layouts/Base.astro';
+import TableArt from '../table/TableArt.astro';
+import '../table/guide.css';
+
+// A goal that is full: eight of your own pieces and two that never left.
+const ROWS = [4, 3, 2, 1];
+const holes = ROWS.flatMap((count, row) =>
+  Array.from({ length: count }, (_, i) => ({ x: (i - (count - 1) / 2) * 60, y: row * 52 })),
+);
+const DRAWING =
+  '<path d="M-176-34H176L0 270Z" fill="#F6E7C8" stroke="#F6E7C8" stroke-width="18" stroke-linejoin="round"/>' +
+  '<path d="M-176-34H176L0 270Z" fill="#E0574A" opacity=".45"/>' +
+  holes
+    .map(
+      ({ x, y }, i) =>
+        `<circle cx="${x}" cy="${y}" r="17" fill="#8A5716"/><use href="#cc-${i === 0 || i === 3 ? 'coral' : 'gold'}" x="${x - 29}" y="${y - 29}" width="58" height="58"/>`,
+    )
+    .join('');
+---
+
+<Base
+  title="Chinese Checkers: play free against bots or friends | Gaming Treasure"
+  description="Play Chinese Checkers free in your browser, against bots with three levels or with friends on the same device. Undo any move as you play. No ads and no sign-up."
+>
+  <TableArt more={CHINESE_PIECES} />
+  <noscript><p class="no-script">Chinese Checkers needs JavaScript. Turn it on in your browser to play.</p></noscript>
+  <Table client:load />
+
+  <div class="guide">
+    <section class="how" aria-labelledby="rules">
+      <h2 id="rules">How to play</h2>
+      <p>Be the first to move all ten of your pieces into the point of the star opposite your own.</p>
+      <ul>
+        <li>On your turn, move one piece one step to a neighbouring empty hole, or hop over a piece next to it into the empty hole just beyond.</li>
+        <li>You can chain hops, over pieces of any colour, and stop wherever you like. Nothing is ever captured.</li>
+        <li>A piece may pass through any point of the star, but may only stop in the middle, its own starting point or its goal. Once in its goal it cannot leave.</li>
+        <li>With 2, 3, 4 or 6 players, everyone plays for themselves.</li>
+      </ul>
+      <h3>Playing</h3>
+      <p>
+        Tap a piece, then tap one of the marked holes. On a keyboard, use Tab to reach the board, the
+        arrow keys to move around it, Enter or Space to pick up and put down, and Escape to let go.
+      </p>
+    </section>
+
+    <section class="blocked" aria-labelledby="blocked">
+      <h2 id="blocked">Blocked goals</h2>
+      <svg viewBox="-190 -48 380 334" aria-hidden="true" set:html={DRAWING} />
+      <p>
+        For the first 30 rounds you need all ten of your own pieces in your goal. After that, a goal also
+        counts as full when every hole in it is taken and at least one of the pieces is yours. If 300
+        rounds pass with no winner, whoever is closest to home wins.
+      </p>
+    </section>
+
+    <section class="questions" aria-labelledby="questions">
+      <h2 id="questions">Questions</h2>
+      <div>
+        <h3>Is it free?</h3>
+        <p>Yes. There are no ads, nothing to download and no account to make.</p>
+      </div>
+      <div>
+        <h3>Can we play together?</h3>
+        <p>
+          Yes, on the same device. Choose people in Settings, then start a new game and pass the device
+          round.
+        </p>
+      </div>
+      <div>
+        <h3>Is my game saved?</h3>
+        <p>
+          Yes, after every move, in this browser on this device. Come back later and it will be waiting.
+          It will not follow you to another device, and clearing your browser's data or using a private
+          window means it won't be kept.
+        </p>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .blocked svg {
+    display: block;
+    width: 100%;
+    max-width: 17rem;
+    margin-bottom: 1.1rem;
+  }
+</style>

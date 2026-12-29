@@ -1,0 +1,333 @@
+.chinese-checkers {
+  /* What stands above the board on screen: the site's name and the bar. */
+  --above: 8.4rem;
+  --players: 3.8rem;
+  --say: 2rem;
+  /* One hole to the next. Never so small that a hole is hard to tap: the page scrolls instead. */
+  --unit: min(
+    (100cqw - 2 * var(--edge)) / 13.3,
+    max(26px, (100svh - var(--above) - var(--players) - var(--say) - 1rem) / 16.2),
+    44px
+  );
+  /* The bar's words line up with the board. */
+  --board-width: calc(13.3 * var(--unit));
+}
+.chinese-checkers .board {
+  padding: 0.25rem var(--edge) 0.75rem;
+}
+.chinese-checkers .players {
+  height: var(--players);
+}
+.chinese-checkers .seats {
+  max-width: max(var(--board-width), 28rem);
+  padding: 0;
+}
+/* Three or more take the width of the bar. */
+.chinese-checkers .players:has(li:nth-child(3)) .seats {
+  max-width: 47rem;
+}
+/* With four or six, the count alone: the words stay for a screen reader. */
+.chinese-checkers .players[data-many] .of {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Two lines to a seat, so that six of them leave room for the board. */
+.chinese-checkers .seats li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1.25em;
+  column-gap: 0.25rem;
+  padding: 0.25rem 0.4rem;
+}
+.chinese-checkers .seats strong {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.3rem;
+}
+.chinese-checkers .seats span:not(.of, .visually-hidden) {
+  grid-area: 2 / 1;
+  white-space: nowrap;
+}
+.chinese-checkers .seats em {
+  grid-area: 2 / 2;
+  white-space: nowrap;
+}
+.chinese-checkers .man {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  overflow: visible;
+}
+.chinese-checkers .say {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--say);
+  margin: 0;
+  color: var(--sand);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.star {
+  position: relative;
+  width: calc(13.3 * var(--unit));
+  height: calc(16.2 * var(--unit));
+  margin-inline: auto;
+}
+.wood,
+.trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.trail {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Holes and pieces are placed by --x and --y, in hole spacings from the centre. */
+.spot,
+.hole {
+  position: absolute;
+  left: calc((6.65 + var(--x)) * var(--unit));
+  top: calc((7.9 + var(--y)) * var(--unit));
+}
+.spot {
+  width: var(--unit);
+  height: var(--unit);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.spot:has([data-dragging]) {
+  z-index: 3;
+}
+.star .piece {
+  position: absolute;
+  inset: 4%;
+}
+.star .piece > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.star .piece[data-dragging] {
+  cursor: grabbing;
+}
+.star .piece[data-dragging] > svg {
+  filter: drop-shadow(0 10px 8px rgb(4 26 32 / 0.55));
+}
+
+/* Six-sided, so that the holes' tap areas fill the board without overlapping. */
+.hole {
+  z-index: 1;
+  width: var(--unit);
+  height: calc(var(--unit) * 1.1547);
+  transform: translate(-50%, -50%);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  outline: 0;
+  cursor: default;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.hole[data-movable],
+.hole[data-target] {
+  cursor: pointer;
+}
+/* A piece that can be picked up follows the finger, so a swipe on it must not scroll. */
+.hole[data-movable] {
+  touch-action: none;
+}
+/* Marks are circles about the hole. Each tells by its shape as well as its colour. */
+.hole::before,
+.hole::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.hole[data-movable]::after,
+.hole[data-selected]::after,
+.hole[data-target]::after {
+  content: '';
+}
+/* A thin dark ring round a piece that can move. */
+.hole[data-movable]::after {
+  width: calc(var(--unit) * 0.98);
+  height: calc(var(--unit) * 0.98);
+  border: 2px solid #14606a;
+}
+/* A thick gold ring round the picked one, */
+.hole[data-selected]::after {
+  width: calc(var(--unit) * 1);
+  height: calc(var(--unit) * 1);
+  border: max(3px, var(--unit) * 0.11) solid var(--gold);
+  box-shadow: 0 0 0 1px var(--ink), inset 0 0 0 1px var(--ink);
+}
+/* and a gold coin where it may go. */
+.hole[data-target]::after {
+  width: calc(var(--unit) * 0.5);
+  height: calc(var(--unit) * 0.5);
+  border: 2px solid var(--ink);
+  background: var(--gold);
+}
+.hole[data-target][data-over]::after {
+  width: calc(var(--unit) * 0.96);
+  height: calc(var(--unit) * 0.96);
+}
+.hole:focus-visible::before {
+  content: '';
+  z-index: 1;
+  width: var(--unit);
+  height: var(--unit);
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 2px var(--gold) inset, inset 0 0 0 4px var(--ink);
+}
+
+/* The end stands below the board, in place of the line there, so the last position stays in view. */
+.chinese-checkers .stage {
+  position: relative;
+  width: var(--board-width);
+  margin-inline: auto;
+}
+.chinese-checkers .board:has(.over) .say {
+  display: none;
+}
+.chinese-checkers .over {
+  padding-top: 0.75rem;
+  /* Room to spare when it is scrolled into view, or a fraction of a pixel can stay off the screen. */
+  scroll-margin-block: 0.5rem;
+}
+.chinese-checkers .end {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.75rem;
+  text-align: left;
+}
+.chinese-checkers .end > div {
+  display: contents;
+}
+.chinese-checkers .chest {
+  grid-row: 1 / 3;
+  width: 5.5rem;
+}
+.chinese-checkers .end h2 {
+  align-self: end;
+  font-size: 1.6rem;
+}
+.chinese-checkers .end p {
+  align-self: start;
+  margin: 0.2rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+.chinese-checkers .end-actions {
+  grid-column: 1 / -1;
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+
+/*
+ * Beside the board where there is room: a wide table, or any screen lying on its side,
+ * where the board is bound by the height and would push the end out of sight.
+ */
+@media (orientation: landscape) {
+  @container (min-width: 38rem) {
+    .chinese-checkers .over {
+      position: absolute;
+      top: 50%;
+      left: calc(100% + 1.25rem);
+      width: min(17rem, (100cqw - var(--board-width)) / 2 - 2rem);
+      padding: 0;
+      transform: translateY(-50%);
+    }
+    .chinese-checkers .end {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      text-align: center;
+    }
+    .chinese-checkers .end > div {
+      display: block;
+    }
+    .chinese-checkers .chest {
+      width: min(13rem, 100%);
+    }
+    .chinese-checkers .end h2 {
+      font-size: 2.25rem;
+    }
+    .chinese-checkers .end p {
+      margin: 0.6rem auto 1rem;
+      font-size: 1rem;
+    }
+  }
+}
+/* A phone lying on its side: all of the end fits the height of the screen. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  @container (min-width: 38rem) {
+    .chinese-checkers .over {
+      left: calc(100% + 0.75rem);
+      width: min(17rem, (100cqw - var(--board-width)) / 2 - 1rem);
+    }
+    .chinese-checkers .chest {
+      width: 5rem;
+    }
+    .chinese-checkers .end h2 {
+      font-size: 1.35rem;
+    }
+    .chinese-checkers .end p {
+      margin: 0.3rem auto 0.5rem;
+      font-size: 0.875rem;
+    }
+    .chinese-checkers .end-actions {
+      gap: 0.5rem;
+      margin-top: 0;
+    }
+  }
+}
+
+
+@media (max-width: 40rem) {
+  .chinese-checkers {
+    --above: 7.2rem;
+  }
+  /* Four or six stand in two rows. */
+  .chinese-checkers .players[data-many] {
+    height: 7.2rem;
+  }
+  .chinese-checkers .players[data-many] .seats {
+    flex-wrap: wrap;
+  }
+  .chinese-checkers .players[data-many] li {
+    flex-basis: 40%;
+  }
+  /* Of six, three in a row. */
+  .chinese-checkers .players[data-many] .seats:has(> :nth-child(6)) li {
+    flex-basis: 30%;
+  }
+  /* The count alone: the words stay for a screen reader. */
+  .chinese-checkers .of {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Questions that follow straight on from each other. */
+.chinese-checkers .choice + .choice {
+  margin-top: 1.4rem;
+}

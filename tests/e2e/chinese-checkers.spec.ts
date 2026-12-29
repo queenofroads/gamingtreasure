@@ -499,6 +499,22 @@ for (const [players, names] of [
     await expect(seats(page)).toHaveCount(players);
     for (const [i, name] of names.entries()) await expect(seats(page).nth(i).locator('strong')).toContainText(name);
     await expect(page.locator('.star [data-card]')).toHaveCount(10 * players);
+    // Nothing in a seat is cut short or laid over anything else, whoever is to play.
+    const clash = await seats(page).evaluateAll((all) =>
+      all.flatMap((seat) => {
+        const em = seat.querySelector('em')!;
+        em.textContent = 'Thinking';
+        const name = seat.querySelector('strong')!;
+        const line = seat.querySelector(':scope > span')!.getBoundingClientRect();
+        const word = em.getBoundingClientRect();
+        const fits = name.scrollWidth <= name.clientWidth && line.right <= word.left &&
+          word.right <= seat.getBoundingClientRect().right;
+        em.textContent = '';
+        return fits ? [] : [seat.textContent];
+      }),
+    );
+    expect(clash).toEqual([]);
+    await page.reload();
     await play(page, legal(deal(players))[0]!);
     await expect.poll(() => turns(page), { timeout: 30_000 }).toBe(players);
     await myTurn(page);
@@ -724,19 +740,25 @@ test('the level chosen is the one the bot is asked for, from its next turn', asy
   await expect.poll(levels).toEqual(['normal', 'easy']);
 });
 
-test('the end leaves the last position in view', async ({ page, isMobile }) => {
-  const { state, move } = oneShort(2, 0);
-  await open(page, state);
-  await play(page, move);
-  await heading(page, 'You won!').waitFor();
-  await page.evaluate(() => document.fonts.ready);
-  const board = (await grid(page).boundingBox())!;
-  const end = (await page.locator('.end').boundingBox())!;
-  const size = page.viewportSize()!;
-  if (isMobile) expect(end.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
-  else expect(end.x).toBeGreaterThanOrEqual(board.x + board.width);
-  expect(end.x + end.width).toBeLessThanOrEqual(size.width);
-});
+for (const players of [2, 6] as const) {
+  test(`the end leaves the last position in view, ${players} players`, async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+    const { state, move } = oneShort(players, 0);
+    await open(page, state);
+    await play(page, move);
+    await heading(page, 'You won!').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const board = (await grid(page).boundingBox())!;
+    const end = (await page.locator('.end').boundingBox())!;
+    const size = page.viewportSize()!;
+    if (isMobile) expect(end.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+    else expect(end.x).toBeGreaterThanOrEqual(board.x + board.width);
+    expect(end.x + end.width).toBeLessThanOrEqual(size.width);
+    // Every hole that holds a piece is still on the screen.
+    for (const hole of state.pieces.flat()) await expect(at(page, hole)).toBeInViewport();
+    await expect(button(page, 'Play again')).toBeInViewport({ ratio: 1 });
+  });
+}
 
 for (const [width, height] of [[1024, 768], [1112, 700]] as const) {
   test(`on a ${width} by ${height} screen the end is in view beside the board`, async ({ page, isMobile }) => {

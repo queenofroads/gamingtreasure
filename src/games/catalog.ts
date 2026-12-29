@@ -62,7 +62,7 @@ export const GAMES: GameInfo[] = [
     players: 'Bots or same device',
     aliases: ['chinese chequers', 'star checkers'],
     blurb: 'Hop your pieces across the star.',
-    ready: false,
+    ready: true,
   },
   {
     slug: 'chess',

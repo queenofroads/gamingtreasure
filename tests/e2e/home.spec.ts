@@ -56,6 +56,14 @@ test('the Checkers tile opens Checkers', async ({ page }) => {
   await expect(page.locator('[data-card]')).toHaveCount(24);
 });
 
+test('the Chinese Checkers tile opens Chinese Checkers', async ({ page }) => {
+  await page.goto('/');
+  await tiles(page).getByRole('link', { name: /^Chinese Checkers/ }).click();
+  await expect(page).toHaveURL((url) => url.pathname.replace(/\/$/, '') === '/chinese-checkers');
+  await expect(page.getByRole('heading', { level: 1, name: 'Chinese Checkers' })).toBeAttached();
+  await expect(page.locator('[data-card]')).toHaveCount(20);
+});
+
 test('the Chess tile opens Chess', async ({ page }) => {
   await page.goto('/');
   await tiles(page).getByRole('link', { name: /^Chess/ }).click();
