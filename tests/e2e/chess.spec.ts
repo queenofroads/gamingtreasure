@@ -544,6 +544,39 @@ test('many taken pieces overlap on one line, by value, and are counted in words'
   }
 });
 
+test('on a phone each kind of taken piece stands apart, drawn larger', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a phone size');
+  await scripted(page);
+  await open(page, mine(MATERIAL.slice(0, -5)));
+  for (const seat of [0, 1]) {
+    const pieces = await seats(page)
+      .nth(seat)
+      .locator('.taken svg')
+      .evaluateAll((all) =>
+        all.map((el) => ({ ...el.getBoundingClientRect().toJSON(), kind: el.firstElementChild!.getAttribute('href')!.split('-').at(-1) })),
+      );
+    const same: number[] = [];
+    const apart: number[] = [];
+    for (let i = 1; i < pieces.length; i++) {
+      (pieces[i].kind === pieces[i - 1].kind ? same : apart).push(pieces[i].x - pieces[i - 1].x);
+    }
+    expect(Math.min(...apart)).toBeGreaterThanOrEqual(13);
+    expect(Math.min(...apart)).toBeGreaterThan(Math.max(...same) + 4);
+    // Copies of one kind may overlap, but each still shows.
+    expect(Math.min(...same)).toBeGreaterThanOrEqual(6.5);
+    expect(pieces[0].height).toBeGreaterThanOrEqual(27);
+    const card = (await seats(page).nth(seat).boundingBox())!;
+    for (const piece of pieces) expect(piece.right).toBeLessThanOrEqual(card.x + card.width);
+  }
+  // The taller line has not pushed the board down, or past the foot of the players' room.
+  const room = (await page.locator('.chess .players').boundingBox())!;
+  for (const card of await seats(page).all()) {
+    const box = (await card.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(room.y + room.height);
+  }
+  expect((await at(page, 'a1').boundingBox())!.width).toBeGreaterThanOrEqual(42);
+});
+
 test('Undo takes back your move and the bot’s, and a reload keeps the game', async ({ page, isMobile }) => {
   await open(page);
   await tap(page, 'e2', isMobile);

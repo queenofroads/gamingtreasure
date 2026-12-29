@@ -145,8 +145,9 @@ function Taken({ pieces }: { pieces: readonly Piece[] }) {
   });
   return (
     <span class="taken">
-      {sorted.map(({ id, side, kind }) => (
-        <span key={id} aria-hidden="true">
+      {sorted.map(({ id, side, kind }, i) => (
+        // `ends` marks the last of its kind with another kind to follow.
+        <span key={id} class={sorted[i + 1] && sorted[i + 1]!.kind !== kind ? 'ends' : undefined} aria-hidden="true">
           <Drawing side={side} kind={kind} />
         </span>
       ))}

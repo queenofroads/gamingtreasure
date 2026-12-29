@@ -172,6 +172,30 @@
   .chess {
     --above: 7.2rem;
   }
+  /*
+   * A phone's line is short, so the taken pieces are drawn larger, copies of one kind close up
+   * further, and the next kind stands clear of them.
+   */
+  .chess .seats li {
+    grid-template-rows: auto 1.75rem 1.2em;
+    padding-inline: 0.25rem;
+  }
+  .taken {
+    height: 1.75rem;
+  }
+  .taken > span[aria-hidden] {
+    flex-basis: 0.7rem;
+  }
+  .taken > span.ends {
+    flex: 0 0 0.9rem;
+  }
+  .taken > span[aria-hidden]:has(+ .visually-hidden) {
+    flex-basis: 1.68rem;
+  }
+  .taken svg {
+    width: 1.68rem;
+    height: 1.75rem;
+  }
 }
 
 /* Two questions that follow straight on from each other. */
