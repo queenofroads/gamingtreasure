@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COFFEE_SETUP, coffeeReady, paymentLink, type CoffeeSetup } from '../../src/lib/site';
+import { contactAddress, COFFEE_SETUP, coffeeReady, paymentLink, type CoffeeSetup } from '../../src/lib/site';
 
 // The names of the files in public/, as paths on the site.
 const PUBLIC = Object.keys(import.meta.glob('../../public/**')).map((file) => file.replace('../../public', ''));
@@ -88,5 +88,14 @@ describe('the coffee setup', () => {
     // Or the list is empty and the check below would mean nothing.
     expect(PUBLIC).toContain('/favicon.svg');
     if (COFFEE_SETUP.photo !== '') expect(PUBLIC).toContain(COFFEE_SETUP.photo.trim());
+  });
+});
+
+describe('contactAddress', () => {
+  it('takes an email address and nothing else', () => {
+    expect(contactAddress(' hello@example.com ')).toBe('hello@example.com');
+    for (const bad of ['', 'hello', 'hello@', 'a b@example.com', 'https://example.com', 'a@b.com?subject=x']) {
+      expect(contactAddress(bad)).toBeNull();
+    }
   });
 });

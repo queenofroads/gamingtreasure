@@ -1,0 +1,41 @@
+---
+import TextPage from '../components/TextPage.astro';
+import { CONTACT } from '../lib/site';
+---
+
+<TextPage heading="Help" description="Common questions about playing on Gaming Treasure.">
+  <h2>Is it free?</h2>
+  <p>Yes. There are no ads, nothing to download and no account to make.</p>
+  <h2>Where are the rules?</h2>
+  <p>Each game has its rules on its own page, below the table. The Rules button takes you there.</p>
+  <h2>Is my game saved?</h2>
+  <p>
+    Yes, in this browser on this device, together with your wins and settings. It does not follow you to
+    another device or another browser.
+  </p>
+  <h2>Why did my game disappear?</h2>
+  <p>
+    Clearing your browser's data removes saved games, wins and settings. A private window forgets them when
+    you close it, and some browsers block saving altogether. The games still play, but nothing is kept.
+  </p>
+  <h2>Can I play without a mouse?</h2>
+  <p>
+    Yes. Use Tab to reach the table and the buttons. The board games also use the arrow keys, with Enter or
+    Space to pick up and put down. Each game's page says how.
+  </p>
+  <h2>Can two of us play?</h2>
+  <p>
+    Chess, Checkers, Chinese Checkers and Four in a Row can be played by people sharing one device. Choose
+    that in Settings, then start a new game.
+  </p>
+  <h2>Something is wrong</h2>
+  <p>Reloading the page fixes most things, and your game is still there.</p>
+  {
+    CONTACT && (
+      <p>
+        If it isn't fixed, write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. Say which game it was, what
+        you did and which phone or computer you used.
+      </p>
+    )
+  }
+</TextPage>

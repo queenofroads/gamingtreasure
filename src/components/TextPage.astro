@@ -1,0 +1,40 @@
+---
+/** A page of plain reading: About, Help and Privacy. */
+import Base from '../layouts/Base.astro';
+
+interface Props {
+  heading: string;
+  description: string;
+}
+const { heading, description } = Astro.props;
+---
+
+<Base title={`${heading === 'About Gaming Treasure' ? 'About' : heading}: Gaming Treasure`} description={description}>
+  <article>
+    <h1>{heading}</h1>
+    <slot />
+  </article>
+</Base>
+
+<style>
+  article {
+    max-width: 40rem;
+    margin-inline: auto;
+    padding: 6rem var(--gutter) 3rem;
+    color: var(--sand);
+    overflow-wrap: break-word;
+  }
+  h1 {
+    margin: 0 0 1.25rem;
+  }
+  article :global(h2) {
+    margin: 2rem 0 0.5rem;
+    font-size: 1.4rem;
+  }
+  article :global(a) {
+    color: var(--gold);
+  }
+  article :global(li) {
+    margin-bottom: 0.4rem;
+  }
+</style>

@@ -1,0 +1,40 @@
+---
+import TextPage from '../components/TextPage.astro';
+import { COFFEE, CONTACT } from '../lib/site';
+---
+
+<TextPage heading="Privacy" description="What Gaming Treasure stores and why, in plain words.">
+  <p>The short version: no accounts, no ads, no cookies and no tracking.</p>
+  <h2>What stays on your device</h2>
+  <p>
+    Your unfinished games, wins and settings are kept in your browser's storage, so that they are there when
+    you come back. We never receive them. You can remove them by clearing this site's data in your browser.
+  </p>
+  <h2>What the host sees</h2>
+  <p>
+    The site is hosted by <a href="https://vercel.com/legal/privacy-policy">Vercel</a>. As with any website,
+    the host receives your internet address and which pages your browser asked for, to deliver them and to
+    keep the service safe.
+  </p>
+  {
+    COFFEE && (
+      <>
+        <h2>If you buy a coffee</h2>
+        <p>
+          You pay on <a href="https://stripe.com/privacy">Stripe's</a> page. Card details never reach this site.
+          Stripe shows us what a payment record holds, such as your email address and the amount.
+        </p>
+      </>
+    )
+  }
+  {
+    CONTACT && (
+      <>
+        <h2>Questions</h2>
+        <p>
+          Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. If you write, your message is used only to answer you.
+        </p>
+      </>
+    )
+  }
+</TextPage>

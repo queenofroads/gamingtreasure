@@ -1,0 +1,37 @@
+---
+import TextPage from '../components/TextPage.astro';
+import { GAMES } from '../games/catalog';
+import { CONTACT } from '../lib/site';
+
+const names = GAMES.filter((game) => game.ready).map((game) => game.name);
+const list = new Intl.ListFormat('en').format(names);
+---
+
+<TextPage heading="About Gaming Treasure" description="What Gaming Treasure is and what it is made with.">
+  <p>Gaming Treasure is a small collection of classic games you can play in your browser.</p>
+  <p>Every game is free. There are no ads, nothing to download and no account to make.</p>
+  <h2>The games</h2>
+  <p>{list}.</p>
+  <p>The drawings are made for this site.</p>
+  {
+    CONTACT && (
+      <>
+        <h2>Say hello</h2>
+        <p>
+          Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+        </p>
+      </>
+    )
+  }
+  <h2>Borrowed with thanks</h2>
+  <ul>
+    <li>
+      The fonts, Caprasimo and Atkinson Hyperlegible, are used under the
+      <a href="https://openfontlicense.org">SIL Open Font License</a>.
+    </li>
+    <li>
+      The word list for Treasure Word is used under the MIT License, and so are
+      <a href="https://astro.build">Astro</a> and <a href="https://preactjs.com">Preact</a>, which the site is built with.
+    </li>
+  </ul>
+</TextPage>

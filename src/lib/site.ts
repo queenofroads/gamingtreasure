@@ -63,3 +63,17 @@ const setup: CoffeeSetup | null = testing
 
 /** What the coffee popup shows, or null to leave coffee out. */
 export const COFFEE = setup && coffeeReady(setup);
+
+/**
+ * The address shown on the About, Help and Privacy pages for questions and problems. While it is
+ * empty, those pages show no way to write.
+ */
+export const CONTACT_SETUP = '';
+
+/** The address, or null unless it looks like an email address. */
+export function contactAddress(address: string): string | null {
+  const found = address.trim();
+  return /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(found) ? found : null;
+}
+
+export const CONTACT = contactAddress(CONTACT_SETUP);
