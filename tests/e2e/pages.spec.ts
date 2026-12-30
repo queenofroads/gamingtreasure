@@ -14,8 +14,10 @@ for (const [link, path, heading] of PAGES) {
     await expect(page).toHaveURL(new RegExp(`${path}/?$`));
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-    // With no contact address set, nothing offers to write one.
-    await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+    // The site's own address, and no other.
+    const write = page.getByRole('main').locator('a[href^="mailto:"]');
+    await expect(write).toHaveAttribute('href', 'mailto:lovegamestreasures@gmail.com');
+    await expect(write).toHaveText('lovegamestreasures@gmail.com');
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   });

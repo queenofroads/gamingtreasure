@@ -68,7 +68,7 @@ export const COFFEE = setup && coffeeReady(setup);
  * The address shown on the About, Help and Privacy pages for questions and problems. While it is
  * empty, those pages show no way to write.
  */
-export const CONTACT_SETUP = '';
+export const CONTACT_SETUP = 'lovegamestreasures@gmail.com';
 
 /** The address, or null unless it looks like an email address. */
 export function contactAddress(address: string): string | null {
