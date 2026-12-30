@@ -283,7 +283,7 @@ test('the keyboard reaches search, filters and ready games, and skips games to c
     reached.push(focused);
   }
   expect(reached.slice(reached.indexOf('Search games'))).toEqual([
-    'Search games', 'All', 'Cards', 'Board', 'Puzzles', ...READY.map(({ name }) => name), 'See the games',
+    'Search games', 'All', 'Cards', 'Board', 'Puzzles', ...READY.map(({ name }) => name), 'See the games', 'About', 'Help', 'Privacy',
   ]);
 });
 
